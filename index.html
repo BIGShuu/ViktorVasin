@@ -1,97 +1,369 @@
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Матч Легенд ☕⚽</title>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
-    <style>
-      /* 内联样式确保主题色立即生效，避免闪烁 */
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-      }
-      html.light,
-      html.light body {
-        background-color: #ffffff !important;
-        color: #000000;
-      }
-      html.dark,
-      html.dark body {
-        background-color: #1a1a1a !important;
-        color: #ffffff;
-      }
-    </style>
-    <script>
-      // 在 React 加载前立即设置主题，避免闪烁
-      (function () {
-        const isInIframe = window.self !== window.top;
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Матч Легенд ☕⚽</title>
+<style>
+[hidden]{display:none!important}
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;font-family:system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 50% 30%,#0d1b2a,#040810);color:#e0e0e0;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+#game{flex:1;display:flex;flex-direction:column;max-width:900px;margin:0 auto;width:100%;padding:5px;gap:4px}
+.zone{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.row{display:flex;align-items:center;gap:10px;padding:2px 5px}
+.hero{width:70px;height:70px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;border:3px solid;flex-shrink:0;transition:.3s}
+.hero.p{background:radial-gradient(circle,#1a3a1a,#0a1a0a);border-color:#4a4}
+.hero.e{background:radial-gradient(circle,#3a1a1a,#1a0a0a);border-color:#a44;cursor:pointer}
+.hero.tgt{box-shadow:0 0 15px #f44;animation:pulse 1s infinite}
+.hero.hit{animation:hitFx .3s}
+.deck{width:45px;height:60px;background:linear-gradient(135deg,#2a1a0a,#1a0a00);border:2px solid #8a6a3a;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#ca8}
+.field{min-height:110px;background:linear-gradient(#14501440,#1e641e59,#14501440);border:1px solid #64c86440;border-radius:10px;display:flex;justify-content:center;align-items:center;gap:6px;padding:5px;position:relative}
+.field::after{content:"";position:absolute;top:50%;left:10%;right:10%;height:1px;background:#ffffff1f}
+.hand{min-height:100px;display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;padding:2px}
+.card{width:85px;height:115px;background:linear-gradient(#1a1a2e,#0f0f1f);border:2px solid #555;border-radius:8px;display:flex;flex-direction:column;align-items:center;padding:3px;font-size:10px;position:relative;transition:.15s;cursor:default}
+.card.play{border-color:#4a4;cursor:pointer;box-shadow:0 0 8px #4a44}
+.card.play:hover{transform:translateY(-10px) scale(1.05)}
+.card.atk{border-color:#cc4;cursor:pointer;box-shadow:0 0 8px #cc44}
+.card.sel{border-color:#ff0;transform:translateY(-5px);box-shadow:0 0 15px #ff09}
+.card.tgt{border-color:#f44;cursor:pointer;box-shadow:0 0 10px #f448}
+.card.taunt{border:3px double #aaf}
+.card.opp{background:linear-gradient(135deg,#2a0a0a,#1a0505);border-color:#633}
+.card.opp::before{content:"🂠";font-size:28px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.card.opp .cost,.card.opp .name,.card.opp .stats{visibility:hidden}
+.card .cost{position:absolute;top:-6px;left:-6px;width:22px;height:22px;background:linear-gradient(135deg,#33a,#228);border:2px solid #55c;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;z-index:2}
+.card .name{margin-top:14px;font-weight:bold;text-align:center;font-size:9px;line-height:1.1}
+.card .stats{margin-top:auto;display:flex;justify-content:space-between;width:100%;padding:0 4px 2px}
+.card .atk{color:#f84;font-weight:bold;font-size:14px}
+.card .hp{color:#4f4;font-weight:bold;font-size:14px}
+.card .hp.dmg{color:#fa4}
+.card.frozen::before{content:"❄️";position:absolute;inset:0;background:#6496ff26;display:flex;align-items:center;justify-content:center;font-size:28px;border-radius:6px;z-index:3}
+.card.sleep{opacity:.6}
+.card.sleep::after{content:"💤";position:absolute;top:1px;right:1px;font-size:11px;z-index:3}
+.card.in{animation:cardIn .3s ease-out}
+.card.lunge{animation:lunge .4s ease-in-out}
+.card.hit{animation:hitFx .3s}
+.card.die{animation:die .4s forwards}
+#mid{height:30px;display:flex;align-items:center;justify-content:center;position:relative}
+#banner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#000d;border:2px solid #aa4;border-radius:12px;padding:12px 36px;font-size:28px;font-weight:bold;color:#ff8;text-shadow:0 0 20px #ffc80080;z-index:100;animation:banIn .3s}
+#btn-end{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:linear-gradient(#3a3a1a,#2a2a0a);border:2px solid #aa4;color:#ff8;padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer;z-index:10}
+#btn-end:disabled{opacity:.3;cursor:default}
+#btn-new{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:linear-gradient(#1a3a1a,#0a2a0a);border:2px solid #4a4;color:#8f8;padding:12px 24px;border-radius:10px;font-size:16px;cursor:pointer;z-index:100}
+.float{position:fixed;font-size:22px;font-weight:bold;color:#f44;text-shadow:0 0 6px red;pointer-events:none;z-index:50;animation:floatUp .8s forwards}
+.float.heal{color:#4f4;text-shadow:0 0 6px #0f0}
+.confetti{position:fixed;width:10px;height:10px;top:-20px;z-index:200;animation:fall linear forwards}
+@keyframes pulse{50%{opacity:.5}}
+@keyframes hitFx{50%{filter:brightness(2.5)}}
+@keyframes cardIn{from{transform:scale(0) rotate(10deg);opacity:0}}
+@keyframes lunge{40%{transform:translateY(-30px)}}
+@keyframes die{to{transform:scale(0) rotate(15deg);opacity:0}}
+@keyframes floatUp{to{transform:translateY(-40px);opacity:0}}
+@keyframes banIn{from{transform:translate(-50%,-50%) scale(.5);opacity:0}}
+@keyframes fall{to{transform:translateY(100vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+<div id="game">
+  <div class="zone">
+    <div class="row"><div id="opp-hero" class="hero e" onclick="atkHero()"></div><div id="opp-deck" class="deck"></div></div>
+    <div id="opp-hand" class="hand"></div>
+    <div id="opp-field" class="field"></div>
+  </div>
+  <div id="mid"><button id="btn-end" onclick="endTurn()">⏭ Завершить ход</button></div>
+  <div class="zone">
+    <div id="pl-field" class="field"></div>
+    <div id="pl-hand" class="hand"></div>
+    <div class="row"><div id="pl-hero" class="hero p"></div><div id="pl-deck" class="deck"></div></div>
+  </div>
+</div>
+<div id="banner" hidden></div>
+<button id="btn-new" hidden onclick="init()">🔄 Новая игра</button>
 
-        function applyThemeToDOM(theme) {
-          document.documentElement.classList.remove("light", "dark");
-          document.documentElement.classList.add(theme);
-          document.documentElement.setAttribute("data-theme", theme);
-        }
+<script>
+const C=[
+{i:'vasin',n:'Васин №5',c:5,a:4,h:12,r:9,t:2,taunt:1},
+{i:'ramos',n:'Рамос',c:4,a:5,h:7,r:6,t:1,ab:'ramos'},
+{i:'messi',n:'Месси',c:6,a:7,h:5,r:10,t:1,rush:1,first:1},
+{i:'ronaldo',n:'Роналду',c:6,a:8,h:6,r:7,t:1,ab:'ronaldo'},
+{i:'leo',n:'Лео',c:5,a:6,h:8,r:8,t:1,ab:'leo'},
+{i:'durden',n:'Дёрден',c:3,a:6,h:4,r:5,t:0,ab:'durden'},
+{i:'clark',n:'Кларк',c:2,a:2,h:3,r:7,t:1,ab:'clark'},
+{i:'mishanya',n:'Мишаня',c:1,a:2,h:3,r:4,t:1,ab:'mishanya'},
+{i:'daniyar',n:'Данияр',c:1,a:2,h:4,r:6,t:0,ab:'daniyar'},
+{i:'tisha',n:'Тиша',c:2,a:1,h:6,r:3,t:2,taunt:1},
+{i:'timur',n:'Тимур',c:1,a:2,h:1,r:5,t:0,rush:1},
+{i:'denis',n:'Денис',c:2,a:3,h:3,r:6,t:1,ab:'denis'},
+{i:'asya',n:'Ася',c:1,a:1,h:3,r:4,t:1,ab:'asya'}
+];
+const sl=ms=>new Promise(r=>setTimeout(r,ms));
+let G,uid=0;
+const mk=c=>({uid:++uid,...c,hp:c.h,mhp:c.h,sleep:!c.rush,frozen:0,atked:0});
+const mkSide=()=>({hp:30,mana:0,maxMana:0,hand:[],field:[],deck:[],fat:0});
 
-        if (isInIframe) {
-          // 监听父窗口主动推送的主题消息
-          window.addEventListener("message", function (event) {
-            if (event.data && typeof event.data.theme === "string") {
-              const theme = event.data.theme;
-              if (theme === "light" || theme === "dark") {
-                applyThemeToDOM(theme);
-              }
-            }
-          });
-        } else {
-          // 非 iframe 环境，使用默认 light 主题
-          applyThemeToDOM("light");
-        }
-      })();
-    </script>
-      <script>
-      (function () {
-        if (window.self === window.top) return;
-        var reported = {};
-        window.addEventListener("error", function (event) {
-          // 资源加载失败的 error 事件没有 message，此处仅上报 JS 运行时错误
-          if (!event || !event.message) return;
-          var key =
-            event.message + "|" + (event.filename || "") + "|" + (event.lineno || 0);
-          if (reported[key]) return; // 相同错误只上报一次，避免渲染循环刷屏
-          reported[key] = true;
-          try {
-            window.parent.postMessage(
-              {
-                type: "sandbox-runtime-error",
-                payload: {
-                  message: String(event.message).slice(0, 500),
-                  filename: event.filename || "",
-                  lineno: event.lineno || 0,
-                  colno: event.colno || 0,
-                  stack:
-                    event.error && event.error.stack
-                      ? String(event.error.stack).slice(0, 2000)
-                      : ""
-                }
-              },
-              "*"
-            );
-          } catch (e) {
-            /* 上报失败不影响页面运行 */
-          }
-        });
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+function init(){
+  G={turn:0,cur:'p',sel:null,over:0,busy:0,p:mkSide(),e:mkSide()};
+  let d1=[], d2=[];
+  for(let i=0;i<2;i++) C.forEach(c=>{d1.push(mk(c)); d2.push(mk(c))});
+  G.p.deck=shuffle(d1); G.e.deck=shuffle(d2);
+  for(let i=0;i<4;i++){draw('p');draw('e')}
+  document.getElementById('banner').hidden=1;
+  document.getElementById('btn-new').hidden=1;
+  startTurn('p');
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function draw(s){let d=G[s];if(!d.deck.length){d.fat++;d.hp-=d.fat;return}if(d.hand.length>=7){d.deck.pop();return}d.hand.push(d.deck.pop())}
+
+async function startTurn(s){
+  G.cur=s;let d=G[s];
+  d.maxMana=Math.min(10,d.maxMana+1);d.mana=d.maxMana;
+  d.field.forEach(c=>{c.sleep=0;c.atked=0;if(c.frozen){c.frozen=0;c.sleep=1}});
+  d.field.forEach(c=>{if(c.t>0&&c.hp<c.mhp){let h=Math.min(c.t,c.mhp-c.hp);c.hp+=h;floatEl(c.uid,`+${h}`,'heal')}});
+  draw(s);
+  render();
+  await banner(s==='p'?'ВАШ ХОД':'ХОД СОПЕРНИКА');
+  if(s==='e')aiTurn();
+}
+
+function getEffAtk(c,side){
+  let a=c.a;
+  if(c.i==='daniyar'&&G[side].field.some(x=>x.i==='vasin'&&x.uid!==c.uid))a+=2;
+  return a;
+}
+function isTaunt(c,side){
+  if(c.taunt)return 1;
+  if(c.i==='denis'&&!G[side].field.some(x=>x.i==='vasin'))return 1;
+  return 0;
+}
+
+function playCard(s,idx){
+  let d=G[s],c=d.hand[idx];
+  if(!c||c.c>d.mana||d.field.length>=5)return;
+  d.mana-=c.c;d.hand.splice(idx,1);
+  c.sleep=!c.rush;c.frozen=0;c.atked=0;
+  d.field.push(c);
+  if(c.ab==='ramos')d.field.forEach(x=>{if(x.uid!==c.uid){x.mhp+=1;x.hp+=1}});
+  if(c.ab==='clark')draw(s);
+  if(c.ab==='mishanya'){if(Math.random()<.5){c.a+=3}else{c.mhp+=3;c.hp+=3}}
+  if(c.ab==='asya')d.hp=Math.min(30,d.hp+2);
+  if(c.ab==='leo'){let en=G[s==='p'?'e':'p'].field.filter(x=>!x.frozen);if(en.length)en[Math.random()*en.length|0].frozen=1}
+  render();
+}
+
+function getTargets(atkSide){
+  let defSide=atkSide==='p'?'e':'p';
+  let en=G[defSide].field;
+  let taunts=en.filter(c=>isTaunt(c,defSide));
+  return taunts.length?taunts:en;
+}
+function canAtkHero(atkSide){
+  let defSide=atkSide==='p'?'e':'p';
+  return !G[defSide].field.some(c=>isTaunt(c,defSide));
+}
+
+async function doAtk(aUid,tUid){
+  let atkSide=G.cur,defSide=atkSide==='p'?'e':'p';
+  let a=G[atkSide].field.find(x=>x.uid===aUid);
+  let t=G[defSide].field.find(x=>x.uid===tUid);
+  if(!a||!t)return;
+  a.atked=1;
+  let aDmg=getEffAtk(a,atkSide);
+  let tDmg=getEffAtk(t,defSide);
+  let aFirst=a.first||a.r>t.r;
+  
+  let aEl=document.querySelector(`[data-uid="${aUid}"]`);
+  let tEl=document.querySelector(`[data-uid="${tUid}"]`);
+  if(aEl)aEl.classList.add('lunge');
+  await sl(200);
+  if(tEl)tEl.classList.add('hit');
+  await sl(300);
+  
+  if(aFirst){
+    t.hp-=aDmg;floatEl(tUid,`-${aDmg}`);
+    if(t.hp>0){a.hp-=tDmg;floatEl(aUid,`-${tDmg}`);if(aEl)aEl.classList.add('hit');}
+  }else{
+    t.hp-=aDmg;tEl.classList.add('hit');floatEl(tUid,`-${aDmg}`);
+    a.hp-=tDmg;if(aEl)aEl.classList.add('hit');floatEl(aUid,`-${tDmg}`);
+  }
+  await sl(400);
+  if(aEl)aEl.classList.remove('lunge','hit');
+  if(tEl)tEl.classList.remove('hit');
+  
+  await checkDeaths();
+  render();
+  checkWin();
+}
+
+async function doAtkHero(aUid){
+  let atkSide=G.cur,defSide=atkSide==='p'?'e':'p';
+  let a=G[atkSide].field.find(x=>x.uid===aUid);
+  if(!a)return;
+  a.atked=1;
+  let dmg=getEffAtk(a,atkSide);
+  if(a.ab==='ronaldo')dmg+=3;
+  
+  let aEl=document.querySelector(`[data-uid="${aUid}"]`);
+  let hEl=document.getElementById(defSide==='p'?'pl-hero':'opp-hero');
+  if(aEl)aEl.classList.add('lunge');
+  await sl(200);
+  G[defSide].hp-=dmg;
+  hEl.classList.add('hit');floatEl(defSide==='p'?'pl-hero':'opp-hero',`-${dmg}`);
+  await sl(400);
+  if(aEl)aEl.classList.remove('lunge');
+  hEl.classList.remove('hit');
+  render();
+  checkWin();
+}
+
+async function checkDeaths(){
+  let died=[];
+  ['p','e'].forEach(s=>{
+    G[s].field.forEach(c=>{if(c.hp<=0)died.push({side:s,card:c})});
+  });
+  for(let d of died){
+    let el=document.querySelector(`[data-uid="${d.card.uid}"]`);
+    if(el)el.classList.add('die');
+  }
+  if(died.length)await sl(400);
+  for(let d of died){
+    G[d.side].field=G[d.side].field.filter(x=>x.uid!==d.card.uid);
+    if(d.card.ab==='durden'){
+      let en=G[d.side==='p'?'e':'p'];
+      if(en.field.length){let t=en.field[Math.random()*en.field.length|0];t.hp-=7;floatEl(t.uid,'-7')}
+      else{en.hp-=7;floatEl(d.side==='p'?'opp-hero':'pl-hero','-7')}
+    }
+  }
+  if(died.length)render();
+}
+
+function checkWin(){
+  if(G.over)return;
+  if(G.e.hp<=0){G.over=1;banner('ПОБЕДА! 🏆');confetti();document.getElementById('btn-new').hidden=0}
+  if(G.p.hp<=0){G.over=1;banner('ПОРАЖЕНИЕ...');document.getElementById('btn-new').hidden=0}
+}
+
+async function aiTurn(){
+  G.busy=1;render();await sl(500);
+  for(let i=0;i<5;i++){
+    let aff=G.e.hand.map((c,idx)=>({c,idx})).filter(x=>x.c.c<=G.e.mana&&G.e.field.length<5).sort((a,b)=>b.c.c-a.c.c)[0];
+    if(!aff)break;
+    playCard('e',aff.idx);await sl(400);
+  }
+  for(let c of [...G.e.field]){
+    if(G.over||c.sleep||c.frozen||c.atked||!G.e.field.includes(c))continue;
+    let tgts=getTargets('e');
+    let heroOk=canAtkHero('e');
+    let killable=tgts.filter(t=>t.hp<=getEffAtk(c,'e')).sort((a,b)=>getEffAtk(b,'e')-getEffAtk(a,'e'))[0];
+    if(killable){await doAtk(c.uid,killable.uid);await sl(400)}
+    else if(heroOk&&(G.p.hp<=getEffAtk(c,'e')+(c.ab==='ronaldo'?3:0)||tgts.length===0)){await doAtkHero(c.uid);await sl(400)}
+    else if(tgts.length){await doAtk(c.uid,tgts[0].uid);await sl(400)}
+    else if(heroOk){await doAtkHero(c.uid);await sl(400)}
+  }
+  G.busy=0;
+  if(!G.over){G.turn++;await startTurn('p')}
+}
+
+function endTurn(){
+  if(G.busy||G.cur!=='p'||G.over)return;
+  G.sel=null;
+  G.busy=1;render();
+  startTurn('e');
+}
+
+function onCardClick(s,uid){
+  if(G.busy||G.cur!=='p'||G.over)return;
+  if(s==='p'){
+    let c=G.p.hand.find(x=>x.uid===uid);
+    if(c){let idx=G.p.hand.indexOf(c);playCard('p',idx);G.sel=null;render();return}
+    let f=G.p.field.find(x=>x.uid===uid);
+    if(f&&!f.sleep&&!f.frozen&&!f.atked){G.sel=G.sel===uid?null:uid;render()}
+  }else{
+    if(G.sel){
+      let tgts=getTargets('p');
+      if(tgts.some(t=>t.uid===uid)){
+        let aUid=G.sel;G.sel=null;G.busy=1;render();
+        doAtk(aUid,uid).then(()=>{G.busy=0;render()});
+      }
+    }
+  }
+}
+function atkHero(){
+  if(G.busy||!G.sel||G.over)return;
+  if(canAtkHero('p')){
+    let aUid=G.sel;G.sel=null;G.busy=1;render();
+    doAtkHero(aUid).then(()=>{G.busy=0;render()});
+  }
+}
+
+function render(){
+  ['p','e'].forEach(s=>{
+    let d=G[s];
+    document.getElementById(s==='p'?'pl-hero':'opp-hero').innerHTML=`<div style="font-size:14px">${s==='p'?'☕':'🎩'}</div><div style="color:#f66;font-weight:bold">${d.hp}/30</div><div style="color:#6af">⚡${d.mana}/${d.maxMana}</div>`;
+    document.getElementById(s==='p'?'pl-deck':'opp-deck').textContent=d.deck.length;
+    
+    let hEl=document.getElementById(s==='p'?'pl-hand':'opp-hand');
+    hEl.innerHTML='';
+    d.hand.forEach(c=>{
+      let div=document.createElement('div');
+      let play=s==='p'&&c.c<=d.mana&&d.field.length<5&&G.cur==='p'&&!G.busy;
+      div.className=`card ${s==='e'?'opp':''} ${play?'play':''}`;
+      div.dataset.uid=c.uid;
+      div.innerHTML=`<div class="cost">${c.c}</div><div class="name">${c.n}</div><div class="stats"><span class="atk">⚔${c.a}</span><span class="hp">🛡${c.hp}</span></div>`;
+      if(s==='p')div.onclick=()=>onCardClick('p',c.uid);
+      hEl.appendChild(div);
+    });
+    
+    let fEl=document.getElementById(s==='p'?'pl-field':'opp-field');
+    fEl.innerHTML='';
+    d.field.forEach(c=>{
+      let div=document.createElement('div');
+      let ea=getEffAtk(c,s);
+      let it=isTaunt(c,s);
+      let canA=s==='p'&&G.cur==='p'&&!c.sleep&&!c.frozen&&!c.atked&&!G.busy;
+      let isSel=G.sel===c.uid;
+      let isTgt=s==='e'&&G.sel&&getTargets('p').some(t=>t.uid===c.uid);
+      div.className=`card ${it?'taunt':''} ${canA?'atk':''} ${isSel?'sel':''} ${isTgt?'tgt':''} ${c.frozen?'frozen':''} ${c.sleep?'sleep':''}`;
+      div.dataset.uid=c.uid;
+      div.innerHTML=`<div class="cost">${c.c}</div><div class="name">${c.n}</div><div class="stats"><span class="atk">⚔${ea}</span><span class="hp ${c.hp<c.mhp?'dmg':''}">🛡${c.hp}</span></div>`;
+      div.onclick=()=>onCardClick(s,c.uid);
+      fEl.appendChild(div);
+    });
+  });
+  document.getElementById('btn-end').disabled=G.cur!=='p'||G.busy||G.over;
+  let heroE=document.getElementById('opp-hero');
+  heroE.classList.toggle('tgt',!!(G.sel&&canAtkHero('p')));
+  heroE.onclick=atkHero;
+}
+
+function floatEl(id,txt,cls){
+  let el=document.querySelector(`[data-uid="${id}"]`)||document.getElementById(id);
+  if(!el)return;
+  let r=el.getBoundingClientRect();
+  let f=document.createElement('div');
+  f.className=`float ${cls||''}`;
+  f.textContent=txt;
+  f.style.left=r.left+r.width/2-15+'px';
+  f.style.top=r.top+'px';
+  document.body.appendChild(f);
+  setTimeout(()=>f.remove(),800);
+}
+async function banner(txt){
+  let b=document.getElementById('banner');
+  b.textContent=txt;b.hidden=0;
+  await sl(1000);
+  b.hidden=1;
+}
+function confetti(){
+  let cols=['#f44','#4f4','#44f','#ff4','#f4f','#4ff'];
+  for(let i=0;i<60;i++){
+    let d=document.createElement('div');
+    d.className='confetti';
+    d.style.left=Math.random()*100+'vw';
+    d.style.background=cols[Math.random()*cols.length|0];
+    d.style.animationDuration=(2+Math.random()*2)+'s';
+    d.style.animationDelay=Math.random()+'s';
+    document.body.appendChild(d);
+  }
+}
+init();
+</script>
+</body>
 </html>
