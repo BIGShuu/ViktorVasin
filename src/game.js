@@ -804,7 +804,7 @@ async function onEndTurn() {
 // ===========================
 // ИНИЦИАЛИЗАЦИЯ
 // ===========================
-function init() {
+function initGame() {
     G = newState();
     G.player.deck = makeDeck();
     G.opponent.deck = makeDeck();
@@ -827,5 +827,12 @@ function init() {
     showBanner('Ваш ход ☕');
 }
 
+// Экспортируем обработчики в window для React-кнопок
+window.onOppHero = onOppHero;
+window.onEndTurn = onEndTurn;
+window.initGame = initGame;
+
 // Старт
-init();
+initGame();
+
+export {};
