@@ -711,6 +711,26 @@ addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();Sound.unl
  if(e.key==="r"||e.key==="R"||e.key==="к"||e.key==="К"){Sound.unlock();newGame()}
  if(e.key==="m"||e.key==="M"||e.key==="ь")$("snd").click()});
 addEventListener("contextmenu",e=>{const c=e.target.closest(".card:not(.back)");if(c){e.preventDefault();openSheet(c.dataset.id)}});
+  /* ===== РАСТРОВЫЙ АРТ: Васин из assets/vasin.png ===== */
+(function(){
+ const svgPortrait=portrait;
+ const IMG={vasin:"./assets/vasin.png",vasinHero:"./assets/vasin.png"};
+ const st=document.createElement("style");
+ st.textContent="img.raster{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%;filter:saturate(1.05) contrast(1.05)}";
+ document.head.appendChild(st);
+ portrait=function(key){
+  if(IMG[key])return '<img class="raster" data-key="'+key+'" src="'+IMG[key]+'" alt="" draggable="false">';
+  return svgPortrait(key);
+ };
+ addEventListener("error",function(e){
+  const t=e.target;
+  if(t&&t.tagName==="IMG"&&t.classList.contains("raster")){
+   const w=document.createElement("span");
+   w.innerHTML=svgPortrait(t.dataset.key||"vasin");
+   t.replaceWith(w.firstChild);
+  }
+ },true);
+})();
 $("faceP").innerHTML=portrait("vasinHero");$("faceE").innerHTML=portrait("clarkHero");
 newGame();
 </script>
