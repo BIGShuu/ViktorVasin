@@ -922,7 +922,7 @@ function buildProtocol(win){
  if(g.oneshot)P.push(`Ваншотов: ${g.oneshot}. Банка не отчитывается о боезапасе.`);
  if(g.freeze)P.push(`Заморозок: ${g.freeze}. Время в этом матче играло за наших.`);
  if(g.maxHit)P.push(`Самый сильный удар матча — ${g.maxHitName}, ${g.maxHit}.`);
- if(SAGA_ACTIVE){const c=CH[SAGA_ACTIVE];P.push(win?c.win:c.loss?c.lose:c.lose);}
+ if(SAGA_ACTIVE){const c=CH[SAGA_ACTIVE];P.push(win?c.win:c.lose);}
  else P.push((win?pick(P_WIN,"win"):pick(P_LOSE,"lose"))(S.round));
  P.push(pick(P_APH,"aph"));
  return P.join("\n\n");
