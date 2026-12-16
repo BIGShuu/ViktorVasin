@@ -262,6 +262,41 @@ const cb=btn("chaptersBtn","📖 К главам","btn");cb.hidden=true;cb.style
 $("overBtns").appendChild(cb);
 const pb=btn("protoBtn","📜 Протокол матча","btn");pb.hidden=true;pb.style.cssText="padding:12px 20px;font-size:14px";
 $("overBtns").appendChild(pb);
+ const modal=document.createElement("div");
+modal.id="proto";
+modal.hidden=true;
+const pcard=document.createElement("div");
+pcard.id="protoCard";
+modal.appendChild(pcard);
+const phead=document.createElement("div");
+phead.id="protoHead";
+phead.className="mc-head";
+const pht=document.createElement("h2");
+pht.textContent="📜 Протокол матча";
+phead.appendChild(pht);
+pcard.appendChild(phead);
+const pbody=document.createElement("div");
+pbody.id="protoBody";
+pcard.appendChild(pbody);
+const pfoot=document.createElement("div");
+pfoot.style.cssText="padding:0 20px 16px;display:flex;gap:10px";
+pcard.appendChild(pfoot);
+const bcopy=btn("protoCopy","📋 Скопировать","btn");
+bcopy.style.flex="1";
+pfoot.appendChild(bcopy);
+const bclose=btn("protoClose","Закрыть","btn");
+bclose.style.flex="1";
+pfoot.appendChild(bclose);
+document.body.appendChild(modal);
+const st2=document.createElement("style");
+st2.textContent="#proto{position:fixed;inset:0;z-index:97;display:flex;align-items:center;justify-content:center;background:rgba(2,9,6,.85);backdrop-filter:blur(6px)}"+
+"#protoCard{width:min(560px,94vw);max-height:86dvh;border-radius:18px;background:linear-gradient(170deg,var(--pitch-700),var(--pitch-900));border:1px solid var(--line);box-shadow:0 20px 80px rgba(0,0,0,.85);display:flex;flex-direction:column;overflow:hidden}"+
+"#protoHead{padding:16px 20px 12px;border-bottom:1px solid var(--line-soft);color:var(--tea-hot)}"+
+"#protoHead h2{font-size:18px;font-weight:900;letter-spacing:.08em}"+
+"#protoBody{overflow-y:auto;padding:18px 22px;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.75;color:#dfe9e2}"+
+"#protoBody p{margin-bottom:14px;text-indent:1.4em}"+
+"#protoBody p:first-child{text-indent:0;font-weight:700;color:var(--tea-hot)}";
+document.head.appendChild(st2);
 
 function q(id){return document.getElementById(id)}
 function on(id,fn){var e=q(id);if(e)e.onclick=fn;return e}
