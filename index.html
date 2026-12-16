@@ -730,18 +730,80 @@ addEventListener("contextmenu",e=>{const c=e.target.closest(".card:not(.back)");
   }
  },true);
 })();
-  /* ===== ПРОТОКОЛ МАТЧА + СОХРАНЕНИЕ ПАРТИИ ===== */
+/* ===== ПРОТОКОЛ МАТЧА v2 + СОХРАНЕНИЕ ===== */
 (function(){
 const KEY="matchLegendSave_v2";
-let logBuf=[], bootPending=true, protoText="";
+let logBuf=[], bootPending=true, protoText="", deaths={}, lastPick={};
 
-function pick(a){return a[Math.random()*a.length|0]}
+const FEMID={asya:1};
+function fem(n){const d=DEFS.find(x=>x.name===n);return !!d&&FEMID[d.id]}
+function w(n,m,f){return fem(n)?f:m}
+function pick(pool,cat){let i;do{i=Math.random()*pool.length|0}while(pool.length>1&&lastPick[cat]===i);lastPick[cat]=i;return pool[i]}
 function strip(h){return h.replace(/<[^>]+>/g,"")}
 function names(h){const m=[];const re=/<b>(.*?)<\/b>/g;let x;while((x=re.exec(h)))m.push(x[1]);return m}
 function bump(k){if(S){S.agg=S.agg||{};S.agg[k]=(S.agg[k]||0)+1}}
 function ev(t,i){if(!S)return;(S.proto=S.proto||[]).push({r:S.round,s:t,i:i})}
 
-/* --- перехват лога: копим буфер для сейва + классифицируем события в протокол --- */
+const P_PLAY=[
+ n=>`${n} ${w(n,"вышел","вышла")} на поле — тихо, как будто всегда здесь ${w(n,"стоял","стояла")}.`,
+ n=>`${n} ${w(n,"появился","появилась")}. Газон не шевельнулся: ${w(n,"он","она")} просто ${w(n,"возник","возникла")} там, где нужен.`,
+ n=>`${n} ${w(n,"занял","заняла")} позицию. Стена узнала ${w(n,"своего","свою")}.`,
+ n=>`${w(n,"Он","Она")} кивнул${w(n,"","а")} своим на скамейке: я здесь, играйте.`];
+const P_ATK=[
+ (a,d,x)=>`${a} ударил ${d} на ${x}. Удар лёг туда, куда его прочитали.`,
+ (a,d,x)=>`${a} бил ${d} — ${x}. Точно, без единого лишнего движения.`,
+ (a,d,x)=>`${a} вложил ${x} в ${d}. Воздух над коробкой дрогнул.`,
+ (a,d,x)=>`${d} принял ${x} от ${a} и не согнулся. Пока.`];
+const P_HERO=[
+ (n,x)=>`${n} дошёл до героя: −${x}. Прожекторы мигнули.`,
+ (n,x)=>`${n} пробил героя на ${x}. Трибуна вдохнула и выдохнула только тогда, когда чай перестал пахнуть.`,
+ (n,x)=>`${n} отправил ${x} в героя. Где-то скрипнула скамейка.`,
+ (n,x)=>`Герой принял ${x} от ${n} и не ответил. Пока.`];
+const P_DEATH=[
+ n=>`${n} ${w(n,"покинул","покинула")} поле. Протокол пишет «погиб»; те, кто был рядом, говорят «${w(n,"встал","встала")} и ${w(n,"ушёл","ушла")} в темноту».`,
+ n=>`${n} ${w(n,"упал","упала")}. Стена сомкнулась над ${w(n,"ним","ней")}, как вода.`,
+ n=>`${n} больше нет. Кто-то на скамейке тихо поставил кружку.`,
+ n=>`${n} ${w(n,"ушёл","ушла")}, не договорив фразу. Мяч остался лежать там, где всё началось.`];
+const P_DEATH2=[
+ n=>`И снова ${n}. Протокол не умеет удивляться, но пытается.`,
+ n=>`Второй ${n} за матч. Колода тасует судьбы, как хочет.`];
+const P_DODGE=[
+ ()=>`Мишаня нагнулся — то ли за банкой, то ли по привычке — и удар прошёл над спиной. Половина на половину.`,
+ ()=>`Мишаня оказался не там, куда били. Он вообще никогда не там. В этом его ремесло.`,
+ ()=>`Удар шёл в Мишаню и пришёл в пустоту. Мишаня извинился перед пустотой.`];
+const P_ONE=[
+ n=>`Банка звякнула сухо: ваншот. ${n} ${w(n,"ушёл","ушла")}, не поняв, что произошло.`,
+ n=>`Мишаня пробил один раз — как стена возвращает мяч. ${n} больше нет.`,
+ n=>`Одно касание, один звук — и ваншот. ${n} — всё.`];
+const P_FRZ=[
+ n=>`Диктат Лео: ${n} ${w(n,"замер","замерла")} на полшага. Время — тоже защитник.`,
+ n=>`${n} ${w(n,"замер","замерла")}. Лео не повысил голос — он никогда не повышает.`];
+const P_CANE=[
+ n=>`Трость Ямаля легла поперёк линии: ${n} ${w(n,"замер","замерла")}. Даже у хаоса есть манеры.`,
+ n=>`Прощальный стук трости — и ${n} ${w(n,"замер","замерла")} на месте.`];
+const P_DUR=[
+ n=>`Дёрден ушёл, как жил — громко: семь урона по ${n}. Первое правило: не заводить.`,
+ n=>`Взрыв Дёрдена утащил за собой ${n}. Мыло пахло победой.`,
+ n=>`Дёрден хлопнул дверью эпохи: семь урона, ${n} — следом.`];
+const P_FAT=[
+ ()=>`Колода высохла. Усталость взяла своё: герой тает изнутри.`,
+ ()=>`Карт больше нет. Эпоха дышит на остатках.`];
+const P_BRIDGE=[
+ r=>`Раунд ${r}. Чай ещё горячий, терпение — нет.`,
+ r=>`Раунд ${r}. Прожекторы гудят громче, будто тоже читают игру.`,
+ r=>`Раунд ${r}. Никто не сел. Никто не вышел. Матч идёт.`];
+const P_OPEN=[
+ `Раунд первый. Прожекторы гудели над пустой коробкой, и матч начался так, как начинаются все матчи — с тишины.`,
+ `Протокол открыт: Васин против Кларка. Стена и машина, которая её измеряет.`,
+ `Где-то за гаражами поставили самовар. Значит, матч начался и не будет отменён.`];
+const P_WIN=[
+ r=>`Эпоха Кларка закончилась на раунде ${r}. Васин долил шестую кружку: матч идёт.`,
+ r=>`Машина перестала считать. Стена — стояла. Счёт рабочий, как говорит Лео.`];
+const P_LOSE=[
+ r=>`Стена Васина пала на раунде ${r}. Но защитник не уходит, пока матч идёт.`,
+ r=>`Кларк закрыл гроссбух на раунде ${r}. Протокол фиксирует: реванш.`];
+const P_APH=[`Игра важнее победы.`,`Стена держит.`,`Половина на половину.`,`Чай заварен — значит, живы.`,`Защитник не уходит, пока матч идёт.`,`Трещина держит.`];
+
 const _log=log; let rebuilding=false;
 log=function(h,c){
  if(!rebuilding){logBuf.push({h:h,c:c||""});if(logBuf.length>80)logBuf.shift();
@@ -750,21 +812,21 @@ log=function(h,c){
 };
 function classify(h){
  const t=strip(h),N=names(h),n0=N[0]||"кто-то";
- if(/уклонился от удара/.test(t)){bump("dodge");return{t:pick(["Мишаня нагнулся — то ли за банкой, то ли по привычке — и удар прошёл над спиной. Половина на половину.","Мишаня оказался не там, куда били. Он вообще никогда не там. В этом его ремесло."]),i:2}}
+ if(/уклонился от удара/.test(t)){bump("dodge");return{t:pick(P_DODGE,"dodge")(),i:2}}
  if(/уклонился от ответа/.test(t))return null;
- if(/ВАНШОТ/.test(t)){bump("oneshot");return{t:pick(["Банка звякнула сухо: ваншот. "+n0+" ушёл, не поняв, что произошло.","Мишаня пробил один раз — как стена возвращает мяч. "+n0+" больше нет."]),i:2}}
- if(/замораживает/.test(t)){bump("freeze");return{t:pick(["Диктат Лео: "+n0+" замер на полшага. Время — тоже защитник.",""+n0+" замер. Лео не повысил голос — он никогда не повышает."]),i:2}}
- if(/заморожен/.test(t)){bump("freeze");return{t:pick(["Трость Ямаля стукнула по газону: "+n0+" замер. Вундеркинд ушёл, но не отпустил.","Костыль лёг поперёк линии — и "+n0+" остановился. У хаоса тоже есть манеры."]),i:2}}
- if(/Дёрден: 7 урона/.test(t)){return{t:pick(["Дёрден ушёл, как жил — громко: семь урона по "+n0+". Первое правило: не заводить.","Взрыв Дёрдена утащил за собой "+n0+". Мыло пахло победой."]),i:2}}
- if(/погиб/.test(t)){return{t:pick([n0+" покинул поле. Протокол пишет «погиб»; те, кто был рядом, говорят «встал и ушёл в темноту».",n0+" упал. Стена сомкнулась над ним, как вода.",""+n0+" больше нет. Кто-то на скамейке тихо поставил кружку."]),i:2}}
- if(/усталость/.test(t)){return{t:pick(["Колода высохла. Усталость взяла своё: герой тает изнутри.","Карт больше нет. Эпоха дышит на остатках."]),i:2}}
- if(/выходит/.test(t)){return{t:pick([n0+" вышел на поле — тихо, как будто всегда здесь стоял.",""+n0+" появился. Газон не шевельнулся: он просто возник там, где нужен.",""+n0+" занял позицию. Стена узнала своего."]),i:1}}
- if(/бьёт героя/.test(t)){const m=t.match(/(\d+)\s*HP/);bump("hero");return{t:pick([n0+" пробил героя на "+(m?m[1]:"несколько")+". Трибуна вдохнула и выдохнула только тогда, когда чай перестал пахнуть.",""+n0+" дошёл до героя: −"+(m?m[1]:"?")+". Прожекторы мигнули."]),i:2}}
- if(/⚔/.test(t))return null; /* удары с уроном добавит обёртка attack */
+ if(/ВАНШОТ/.test(t)){bump("oneshot");return{t:pick(P_ONE,"one")(n0),i:2}}
+ if(/замораживает/.test(t)){bump("freeze");return{t:pick(P_FRZ,"frz")(n0),i:2}}
+ if(/заморожен/.test(t)){bump("freeze");return{t:pick(P_CANE,"cane")(n0),i:2}}
+ if(/Дёрден: 7 урона/.test(t)){return{t:pick(P_DUR,"dur")(n0),i:2}}
+ if(/погиб/.test(t)){bump("death");deaths[n0]=(deaths[n0]||0)+1;
+  return{t:(deaths[n0]>1?pick(P_DEATH2,"d2"):pick(P_DEATH,"d1"))(n0),i:2}}
+ if(/усталость/.test(t)){return{t:pick(P_FAT,"fat")(),i:2}}
+ if(/выходит/.test(t)){return{t:pick(P_PLAY,"play")(n0),i:1}}
+ if(/бьёт героя/.test(t)){const m=t.match(/(\d+)\s*HP/);bump("hero");return{t:pick(P_HERO,"hero")(n0,m?m[1]:"?"),i:2}}
+ if(/⚔/.test(t))return null;
  return null;
 }
 
-/* --- обёртка attack: даёт протоколу цифры урона --- */
 const _attack=attack;
 attack=async function(a,t){
  if(!S)return _attack(a,t);
@@ -774,28 +836,22 @@ attack=async function(a,t){
  if(A&&D){info={a:A.name,d:D.name,x:effAtk(A,k)};
   S.agg=S.agg||{}; if(info.x>(S.agg.maxHit||0)){S.agg.maxHit=info.x;S.agg.maxHitName=A.name;}}
  await _attack(a,t);
- if(info&&S[o].board.some(x=>x.uid===t)){
-  ev(pick([info.a+" ударил "+info.d+" на "+info.x+". Удар лёг туда, куда его прочитали.",
-           info.a+" бил "+info.d+" — "+info.x+". Точно, без единого лишнего движения.",
-           info.a+" вложил "+info.x+" в "+info.d+". Воздух над коробкой дрогнул."]), info.x>=6?1:0);
- }
+ if(info&&S[o].board.some(x=>x.uid===t))
+  ev(pick(P_ATK,"atk")(info.a,info.d,info.x), info.x>=6?1:0);
 };
 
-/* --- сейв: пишем, когда игрок в покое (свой ход, не анимация, не конец) --- */
 function save(){if(!S||S.busy||S.over||S.active!=="p")return;
  try{localStorage.setItem(KEY,JSON.stringify({v:2,uid:UID,S:S,log:logBuf}))}catch(e){}}
 const _render=render; render=function(){_render();save()};
 
-/* --- финиш: собираем протокол, чистим сейв, показываем кнопку --- */
 const _finish=finish;
-finish=function(w){protoText=buildProtocol(w);try{localStorage.removeItem(KEY)}catch(e){}_finish(w);
+finish=function(wd){protoText=buildProtocol(wd);try{localStorage.removeItem(KEY)}catch(e){}_finish(wd);
  setTimeout(()=>{const b=document.getElementById("protoBtn");if(b)b.hidden=false},750)};
 
-/* --- новый_game: первый вызов = попытка продолжить, остальные = честно заново --- */
 const _newGame=newGame;
 newGame=function(){
  if(bootPending){bootPending=false;if(tryLoad())return}
- logBuf=[];try{localStorage.removeItem(KEY)}catch(e){}
+ logBuf=[];deaths={};lastPick={};try{localStorage.removeItem(KEY)}catch(e){}
  const r=_newGame();
  S.proto=[];S.agg={};return r;
 };
@@ -815,32 +871,27 @@ function tryLoad(){
  return true;
 }
 
-/* --- сборка авто-главы --- */
 function buildProtocol(win){
- const P=[];
- P.push(pick(["Раунд первый. Прожекторы гудели над пустой коробкой, и матч начался так, как начинаются все матчи — с тишины.",
-              "Протокол открыт: Васин против Кларка. Стена и машина, которая её измеряет.",
-              "Где-то за гаражами поставили самовар. Значит, матч начался и не будет отменён."]));
+ const P=[];P.push(pick(P_OPEN,"open"));
  const all=S.proto||[];
  const must=all.filter(e=>e.i>=2);
  let nice=all.filter(e=>e.i===1);
  if(nice.length>8){const st=nice.length/8,t2=[];for(let i=0;i<8;i++)t2.push(nice[Math.floor(i*st)]);nice=t2}
  const keep=new Set(must.concat(nice));
- all.forEach(e=>{if(keep.has(e))P.push(e.s)});
+ let lastR=1;
+ all.forEach(e=>{if(!keep.has(e))return;
+  if(e.r!==lastR){P.push(pick(P_BRIDGE,"br")(e.r));lastR=e.r}
+  P.push(e.s)});
  const g=S.agg||{};
- if(g.dodge)P.push("Мишаня уклонялся "+g.dodge+" раз — половина на половину, как всегда.");
- if(g.oneshot)P.push("Ваншотов: "+g.oneshot+". Банка не отчитывается о боезапасе.");
- if(g.freeze)P.push("Заморозок: "+g.freeze+". Время в этом матче играло за наших.");
- if(g.maxHit)P.push("Самый сильный удар матча — "+g.maxHitName+", "+g.maxHit+".");
- P.push(win?pick(["Эпоха Кларка закончилась на раунде "+S.round+". Васин долил шестую кружку: матч идёт.",
-                  "Машина перестала считать. Стена — стояла. Счёт "+S.p.hp+"–"+S.e.hp+" рабочий, как говорит Лео."])
-           :pick(["Стена Васина пала на раунде "+S.round+". Но защитник не уходит, пока матч идёт.",
-                  "Кларк закрыл гроссбух на раунде "+S.round+". Протокол фиксирует: реванш."]));
- P.push(pick(["Игра важнее победы.","Стена держит.","Половина на половину.","Чай заварен — значит, живы.","Защитник не уходит, пока матч идёт.","Трещина держит."]));
+ if(g.dodge)P.push(`Мишаня уклонялся ${g.dodge} раз — половина на половину, как всегда.`);
+ if(g.oneshot)P.push(`Ваншотов: ${g.oneshot}. Банка не отчитывается о боезапасе.`);
+ if(g.freeze)P.push(`Заморозок: ${g.freeze}. Время в этом матче играло за наших.`);
+ if(g.maxHit)P.push(`Самый сильный удар матча — ${g.maxHitName}, ${g.maxHit}.`);
+ P.push((win?pick(P_WIN,"win"):pick(P_LOSE,"lose"))(S.round));
+ P.push(pick(P_APH,"aph"));
  return P.join("\n\n");
 }
 
-/* --- модалка протокола + кнопка на экране итога --- */
 const ob=document.getElementById("overBtns");
 const pb=document.createElement("button");pb.className="btn";pb.id="protoBtn";pb.hidden=true;
 pb.style.cssText="padding:12px 20px;font-size:14px";pb.textContent="📜 Протокол матча";ob.appendChild(pb);
