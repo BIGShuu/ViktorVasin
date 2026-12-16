@@ -730,6 +730,134 @@ addEventListener("contextmenu",e=>{const c=e.target.closest(".card:not(.back)");
   }
  },true);
 })();
+  /* ===== ПРОТОКОЛ МАТЧА + СОХРАНЕНИЕ ПАРТИИ ===== */
+(function(){
+const KEY="matchLegendSave_v2";
+let logBuf=[], bootPending=true, protoText="";
+
+function pick(a){return a[Math.random()*a.length|0]}
+function strip(h){return h.replace(/<[^>]+>/g,"")}
+function names(h){const m=[];const re=/<b>(.*?)<\/b>/g;let x;while((x=re.exec(h)))m.push(x[1]);return m}
+function bump(k){if(S){S.agg=S.agg||{};S.agg[k]=(S.agg[k]||0)+1}}
+function ev(t,i){if(!S)return;(S.proto=S.proto||[]).push({r:S.round,s:t,i:i})}
+
+/* --- перехват лога: копим буфер для сейва + классифицируем события в протокол --- */
+const _log=log; let rebuilding=false;
+log=function(h,c){
+ if(!rebuilding){logBuf.push({h:h,c:c||""});if(logBuf.length>80)logBuf.shift();
+  const s=classify(h); if(s)ev(s.t,s.i);}
+ _log(h,c);
+};
+function classify(h){
+ const t=strip(h),N=names(h),n0=N[0]||"кто-то";
+ if(/уклонился от удара/.test(t)){bump("dodge");return{t:pick(["Мишаня нагнулся — то ли за банкой, то ли по привычке — и удар прошёл над спиной. Половина на половину.","Мишаня оказался не там, куда били. Он вообще никогда не там. В этом его ремесло."]),i:2}}
+ if(/уклонился от ответа/.test(t))return null;
+ if(/ВАНШОТ/.test(t)){bump("oneshot");return{t:pick(["Банка звякнула сухо: ваншот. "+n0+" ушёл, не поняв, что произошло.","Мишаня пробил один раз — как стена возвращает мяч. "+n0+" больше нет."]),i:2}}
+ if(/замораживает/.test(t)){bump("freeze");return{t:pick(["Диктат Лео: "+n0+" замер на полшага. Время — тоже защитник.",""+n0+" замер. Лео не повысил голос — он никогда не повышает."]),i:2}}
+ if(/заморожен/.test(t)){bump("freeze");return{t:pick(["Трость Ямаля стукнула по газону: "+n0+" замер. Вундеркинд ушёл, но не отпустил.","Костыль лёг поперёк линии — и "+n0+" остановился. У хаоса тоже есть манеры."]),i:2}}
+ if(/Дёрден: 7 урона/.test(t)){return{t:pick(["Дёрден ушёл, как жил — громко: семь урона по "+n0+". Первое правило: не заводить.","Взрыв Дёрдена утащил за собой "+n0+". Мыло пахло победой."]),i:2}}
+ if(/погиб/.test(t)){return{t:pick([n0+" покинул поле. Протокол пишет «погиб»; те, кто был рядом, говорят «встал и ушёл в темноту».",n0+" упал. Стена сомкнулась над ним, как вода.",""+n0+" больше нет. Кто-то на скамейке тихо поставил кружку."]),i:2}}
+ if(/усталость/.test(t)){return{t:pick(["Колода высохла. Усталость взяла своё: герой тает изнутри.","Карт больше нет. Эпоха дышит на остатках."]),i:2}}
+ if(/выходит/.test(t)){return{t:pick([n0+" вышел на поле — тихо, как будто всегда здесь стоял.",""+n0+" появился. Газон не шевельнулся: он просто возник там, где нужен.",""+n0+" занял позицию. Стена узнала своего."]),i:1}}
+ if(/бьёт героя/.test(t)){const m=t.match(/(\d+)\s*HP/);bump("hero");return{t:pick([n0+" пробил героя на "+(m?m[1]:"несколько")+". Трибуна вдохнула и выдохнула только тогда, когда чай перестал пахнуть.",""+n0+" дошёл до героя: −"+(m?m[1]:"?")+". Прожекторы мигнули."]),i:2}}
+ if(/⚔/.test(t))return null; /* удары с уроном добавит обёртка attack */
+ return null;
+}
+
+/* --- обёртка attack: даёт протоколу цифры урона --- */
+const _attack=attack;
+attack=async function(a,t){
+ if(!S)return _attack(a,t);
+ const k=S.active,o=k==="p"?"e":"p";
+ const A=S[k].board.find(x=>x.uid===a),D=S[o].board.find(x=>x.uid===t);
+ let info=null;
+ if(A&&D){info={a:A.name,d:D.name,x:effAtk(A,k)};
+  S.agg=S.agg||{}; if(info.x>(S.agg.maxHit||0)){S.agg.maxHit=info.x;S.agg.maxHitName=A.name;}}
+ await _attack(a,t);
+ if(info&&S[o].board.some(x=>x.uid===t)){
+  ev(pick([info.a+" ударил "+info.d+" на "+info.x+". Удар лёг туда, куда его прочитали.",
+           info.a+" бил "+info.d+" — "+info.x+". Точно, без единого лишнего движения.",
+           info.a+" вложил "+info.x+" в "+info.d+". Воздух над коробкой дрогнул."]), info.x>=6?1:0);
+ }
+};
+
+/* --- сейв: пишем, когда игрок в покое (свой ход, не анимация, не конец) --- */
+function save(){if(!S||S.busy||S.over||S.active!=="p")return;
+ try{localStorage.setItem(KEY,JSON.stringify({v:2,uid:UID,S:S,log:logBuf}))}catch(e){}}
+const _render=render; render=function(){_render();save()};
+
+/* --- финиш: собираем протокол, чистим сейв, показываем кнопку --- */
+const _finish=finish;
+finish=function(w){protoText=buildProtocol(w);try{localStorage.removeItem(KEY)}catch(e){}_finish(w);
+ setTimeout(()=>{const b=document.getElementById("protoBtn");if(b)b.hidden=false},750)};
+
+/* --- новый_game: первый вызов = попытка продолжить, остальные = честно заново --- */
+const _newGame=newGame;
+newGame=function(){
+ if(bootPending){bootPending=false;if(tryLoad())return}
+ logBuf=[];try{localStorage.removeItem(KEY)}catch(e){}
+ const r=_newGame();
+ S.proto=[];S.agg={};return r;
+};
+function tryLoad(){
+ let d=null;try{const raw=localStorage.getItem(KEY);if(!raw)return false;d=JSON.parse(raw)}catch(e){return false}
+ if(!d||d.v!==2||!d.S||d.S.over)return false;
+ S=d.S;UID=d.uid||1000;logBuf=d.log||[];S.proto=S.proto||[];S.agg=S.agg||{};
+ rebuilding=true;const L=document.getElementById("log");L.querySelectorAll(".le").forEach(n=>n.remove());
+ logBuf.forEach(e=>_log(e.h,e.c));rebuilding=false;
+ document.getElementById("spd").textContent="×"+(S.speed||1);
+ const on=S.sndOn!==false;Sound.set(on);
+ const sb=document.getElementById("snd");sb.textContent=on?"🔊 Звук":"🔇 Тихо";sb.classList.toggle("on",on);
+ document.getElementById("diff").value=S.difficulty||"normal";
+ render();
+ _log("☕ Матч продолжен из протокола. Игра идёт.","big");
+ banner("МАТЧ ПРОДОЛЖЕН","#f2b544");
+ return true;
+}
+
+/* --- сборка авто-главы --- */
+function buildProtocol(win){
+ const P=[];
+ P.push(pick(["Раунд первый. Прожекторы гудели над пустой коробкой, и матч начался так, как начинаются все матчи — с тишины.",
+              "Протокол открыт: Васин против Кларка. Стена и машина, которая её измеряет.",
+              "Где-то за гаражами поставили самовар. Значит, матч начался и не будет отменён."]));
+ const all=S.proto||[];
+ const must=all.filter(e=>e.i>=2);
+ let nice=all.filter(e=>e.i===1);
+ if(nice.length>8){const st=nice.length/8,t2=[];for(let i=0;i<8;i++)t2.push(nice[Math.floor(i*st)]);nice=t2}
+ const keep=new Set(must.concat(nice));
+ all.forEach(e=>{if(keep.has(e))P.push(e.s)});
+ const g=S.agg||{};
+ if(g.dodge)P.push("Мишаня уклонялся "+g.dodge+" раз — половина на половину, как всегда.");
+ if(g.oneshot)P.push("Ваншотов: "+g.oneshot+". Банка не отчитывается о боезапасе.");
+ if(g.freeze)P.push("Заморозок: "+g.freeze+". Время в этом матче играло за наших.");
+ if(g.maxHit)P.push("Самый сильный удар матча — "+g.maxHitName+", "+g.maxHit+".");
+ P.push(win?pick(["Эпоха Кларка закончилась на раунде "+S.round+". Васин долил шестую кружку: матч идёт.",
+                  "Машина перестала считать. Стена — стояла. Счёт "+S.p.hp+"–"+S.e.hp+" рабочий, как говорит Лео."])
+           :pick(["Стена Васина пала на раунде "+S.round+". Но защитник не уходит, пока матч идёт.",
+                  "Кларк закрыл гроссбух на раунде "+S.round+". Протокол фиксирует: реванш."]));
+ P.push(pick(["Игра важнее победы.","Стена держит.","Половина на половину.","Чай заварен — значит, живы.","Защитник не уходит, пока матч идёт.","Трещина держит."]));
+ return P.join("\n\n");
+}
+
+/* --- модалка протокола + кнопка на экране итога --- */
+const ob=document.getElementById("overBtns");
+const pb=document.createElement("button");pb.className="btn";pb.id="protoBtn";pb.hidden=true;
+pb.style.cssText="padding:12px 20px;font-size:14px";pb.textContent="📜 Протокол матча";ob.appendChild(pb);
+const modal=document.createElement("div");modal.id="proto";modal.hidden=true;
+modal.innerHTML='<div id="protoCard"><div id="protoHead"><h2>📜 Протокол матча</h2><button class="btn" id="protoX">✕</button></div><div id="protoBody"></div><div style="padding:0 20px 16px;display:flex;gap:10px"><button class="btn" id="protoCopy" style="flex:1;padding:12px">📋 Скопировать</button><button class="btn" id="protoClose" style="flex:1;padding:12px">Закрыть</button></div></div>';
+document.body.appendChild(modal);
+const st2=document.createElement("style");
+st2.textContent="#proto{position:fixed;inset:0;z-index:97;display:flex;align-items:center;justify-content:center;background:rgba(2,9,6,.85);backdrop-filter:blur(6px)}#protoCard{width:min(560px,94vw);max-height:86dvh;border-radius:18px;background:linear-gradient(170deg,var(--pitch-700),var(--pitch-900));border:1px solid var(--line);box-shadow:0 20px 80px rgba(0,0,0,.85);display:flex;flex-direction:column;overflow:hidden}#protoHead{padding:16px 20px 12px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:12px}#protoHead h2{font-size:18px;font-weight:900;letter-spacing:.08em;color:var(--tea-hot);flex:1}#protoBody{overflow-y:auto;padding:18px 22px;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.75;color:#dfe9e2}#protoBody p{margin-bottom:14px;text-indent:1.4em}#protoBody p:first-child{text-indent:0;font-weight:700;color:var(--tea-hot)}";
+document.head.appendChild(st2);
+pb.onclick=()=>{document.getElementById("protoBody").innerHTML=protoText.split("\n\n").map(p=>"<p>"+p+"</p>").join("");modal.hidden=false};
+document.getElementById("protoX").onclick=()=>modal.hidden=true;
+document.getElementById("protoClose").onclick=()=>modal.hidden=true;
+modal.addEventListener("click",e=>{if(e.target===modal)modal.hidden=true});
+document.getElementById("protoCopy").onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText(protoText);
+ const c=document.getElementById("protoCopy");c.textContent="✅ Скопировано";setTimeout(()=>c.textContent="📋 Скопировать",1200)};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)modal.hidden=true});
+})();
 $("faceP").innerHTML=portrait("vasinHero");$("faceE").innerHTML=portrait("clarkHero");
 newGame();
 </script>
