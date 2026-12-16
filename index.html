@@ -711,16 +711,15 @@ addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();Sound.unl
  if(e.key==="r"||e.key==="R"||e.key==="к"||e.key==="К"){Sound.unlock();newGame()}
  if(e.key==="m"||e.key==="M"||e.key==="ь")$("snd").click()});
 addEventListener("contextmenu",e=>{const c=e.target.closest(".card:not(.back)");if(c){e.preventDefault();openSheet(c.dataset.id)}});
-  /* ===== РАСТРОВЫЙ АРТ: Васин из assets/vasin.png ===== */
+ /* ===== РАСТРОВЫЙ АРТ: авто-подхват из assets/ ===== */
 (function(){
  const svgPortrait=portrait;
- const IMG={vasin:"./assets/vasin.png",vasinHero:"./assets/vasin.png"};
  const st=document.createElement("style");
  st.textContent="img.raster{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%;filter:saturate(1.05) contrast(1.05)}";
  document.head.appendChild(st);
  portrait=function(key){
-  if(IMG[key])return '<img class="raster" data-key="'+key+'" src="'+IMG[key]+'" alt="" draggable="false">';
-  return svgPortrait(key);
+  const file=key.replace("Hero","");
+  return '<img class="raster" data-key="'+key+'" src="./assets/'+file+'.png" alt="" draggable="false">';
  };
  addEventListener("error",function(e){
   const t=e.target;
