@@ -731,7 +731,7 @@ addEventListener("contextmenu",e=>{const c=e.target.closest(".card:not(.back)");
  },true);
 })();
 /* ===== v3: СЕЙВ + ПРОТОКОЛ + РЕЖИМ САГИ (Казань-88) ===== */
-(function(){
+(function(){try{
 const KEY="matchLegendSave_v3", PROG="matchLegendSaga_v1";
 let logBuf=[], deaths={}, lastPick={}, bootPending=true, protoText="";
 let SAGA_ACTIVE=null, fSide="p", fDeck="p";
@@ -1044,7 +1044,7 @@ _on("protoClose",()=>{modal.hidden=true});
 modal.addEventListener("click",e=>{if(e.target===modal)modal.hidden=true});
 _on("protoCopy",()=>{if(navigator.clipboard)navigator.clipboard.writeText(protoText);const c=document.getElementById("protoCopy");if(c){c.textContent="✅ Скопировано";setTimeout(()=>{c.textContent="📋 Скопировать"},1200)}});
 addEventListener("keydown",e=>{if(e.key==="Escape"){if(!modal.hidden)modal.hidden=true;else if(!saga.hidden){saga.hidden=true;showMode()}else if(!mode.hidden&&localStorage.getItem(KEY)){} }});
-})();
+}catch(e){console.error("Сага отключена:",e)}})();
 $("faceP").innerHTML=portrait("vasinHero");$("faceE").innerHTML=portrait("clarkHero");
 newGame();
 </script>
