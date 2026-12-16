@@ -300,22 +300,12 @@ document.head.appendChild(st2);
 
 function q(id){return document.getElementById(id)}
 function on(id,fn){var e=q(id);if(e)e.onclick=fn;return e}
-if(!q("protoClose")){
- var pcard=q("protoCard")||q("proto");
- var pf=document.createElement("div");
- pf.style.cssText="padding:0 20px 16px;display:flex;gap:10px";
- var b1=btn("protoCopy","📋 Скопировать","btn");
- var b2=btn("protoClose","Закрыть","btn");
- b1.style.flex="1";b2.style.flex="1";
- pf.appendChild(b1);pf.appendChild(b2);
- if(pcard)pcard.appendChild(pf);
-}
+
 on("modeContinue",function(){mode.hidden=true;resumeGame()});
 on("modeQuick",function(){mode.hidden=true;SAGA_ACTIVE=null;_newGame()});
 on("modeSaga",function(){mode.hidden=true;openSaga()});
 on("sagaBack",function(){saga.hidden=true;showMode()});
-var sl=q("sagaList");
-if(sl)sl.addEventListener("click",function(e){var b=e.target.closest("[data-go]");if(b)startChapter(b.dataset.go)});
+sl.addEventListener("click",function(e){var b=e.target.closest("[data-go]");if(b)startChapter(b.dataset.go)});
 cb.onclick=function(){$("over").hidden=true;SAGA_ACTIVE=null;openSaga()};
 pb.onclick=function(){var b=q("protoBody");if(b)b.innerHTML=protoText.split("\n\n").map(function(p){return "<p>"+p+"</p>"}).join("");modal.hidden=false};
 on("protoX",function(){modal.hidden=true});
