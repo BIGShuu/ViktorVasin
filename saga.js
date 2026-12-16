@@ -263,28 +263,34 @@ $("overBtns").appendChild(cb);
 const pb=btn("protoBtn","📜 Протокол матча","btn");pb.hidden=true;pb.style.cssText="padding:12px 20px;font-size:14px";
 $("overBtns").appendChild(pb);
 
-$("#modeContinue").onclick=function(){mode.hidden=true;resumeGame()};
-$("#modeQuick").onclick=function(){mode.hidden=true;SAGA_ACTIVE=null;_newGame()};
-$("#modeSaga").onclick=function(){mode.hidden=true;openSaga()};
-$("#sagaBack").onclick=function(){saga.hidden=true;showMode()};
-$("#sagaList").addEventListener("click",function(e){const b=e.target.closest("[data-go]");if(b)startChapter(b.dataset.go)});
+function q(id){return document.getElementById(id)}
+function on(id,fn){var e=q(id);if(e)e.onclick=fn;return e}
+if(!q("protoClose")){
+ var pcard=q("protoCard")||q("proto");
+ var pf=document.createElement("div");
+ pf.style.cssText="padding:0 20px 16px;display:flex;gap:10px";
+ var b1=btn("protoCopy","📋 Скопировать","btn");
+ var b2=btn("protoClose","Закрыть","btn");
+ b1.style.flex="1";b2.style.flex="1";
+ pf.appendChild(b1);pf.appendChild(b2);
+ if(pcard)pcard.appendChild(pf);
+}
+on("modeContinue",function(){mode.hidden=true;resumeGame()});
+on("modeQuick",function(){mode.hidden=true;SAGA_ACTIVE=null;_newGame()});
+on("modeSaga",function(){mode.hidden=true;openSaga()});
+on("sagaBack",function(){saga.hidden=true;showMode()});
+var sl=q("sagaList");
+if(sl)sl.addEventListener("click",function(e){var b=e.target.closest("[data-go]");if(b)startChapter(b.dataset.go)});
 cb.onclick=function(){$("over").hidden=true;SAGA_ACTIVE=null;openSaga()};
-
-const modal=document.createElement("div");modal.id="proto";modal.hidden=true;
-const pc=el("div","","");pc.id="protoCard";
-pc.appendChild(el("div","mc-head",'<h2 style="font-size:18px">📜 Протокол матча</h2>')).id="protoHead";
-const pbody=document.createElement("div");pbody.id="protoBody";pc.appendChild(pbody);
-const pfoot=document.createElement("div");pfoot.style.cssText="padding:0 20px 16px;display:flex;gap:10px";
-pfoot.appendChild(btn("protoCopy","📋 Скопировать","btn"));pfoot.appendChild(btn("protoClose","Закрыть","btn"));
-pc.appendChild(pfoot);modal.appendChild(pc);document.body.appendChild(modal);
-const st2=document.createElement("style");
-st2.textContent="#proto{position:fixed;inset:0;z-index:97;display:flex;align-items:center;justify-content:center;background:rgba(2,9,6,.85);backdrop-filter:blur(6px)}#protoCard{width:min(560px,94vw);max-height:86dvh;border-radius:18px;background:linear-gradient(170deg,var(--pitch-700),var(--pitch-900));border:1px solid var(--line);box-shadow:0 20px 80px rgba(0,0,0,.85);display:flex;flex-direction:column;overflow:hidden}#protoHead{padding:16px 20px 12px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:12px}#protoHead h2{flex:1;color:var(--tea-hot)}#protoBody{overflow-y:auto;padding:18px 22px;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.75;color:#dfe9e2}#protoBody p{margin-bottom:14px;text-indent:1.4em}#protoBody p:first-child{text-indent:0;font-weight:700;color:var(--tea-hot)}";
-document.head.appendChild(st2);
-pb.onclick=function(){pbody.innerHTML=protoText.split("\n\n").map(p=>"<p>"+p+"</p>").join("");modal.hidden=false};
-$("#protoClose").onclick=function(){modal.hidden=true};
+pb.onclick=function(){var b=q("protoBody");if(b)b.innerHTML=protoText.split("\n\n").map(function(p){return "<p>"+p+"</p>"}).join("");modal.hidden=false};
+on("protoX",function(){modal.hidden=true});
+on("protoClose",function(){modal.hidden=true});
+on("protoCopy",function(){
+ if(navigator.clipboard)navigator.clipboard.writeText(protoText);
+ var c=q("protoCopy");
+ if(c){c.textContent="✅ Скопировано";setTimeout(function(){c.textContent="📋 Скопировать"},1200)}
+});
 modal.addEventListener("click",function(e){if(e.target===modal)modal.hidden=true});
-$("#protoCopy").onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(protoText);
- $("#protoCopy").textContent="✅ Скопировано";setTimeout(function(){$("protoCopy").textContent="📋 Скопировать"},1200)};
 addEventListener("keydown",function(e){if(e.key==="Escape"){if(!modal.hidden)modal.hidden=true;else if(!saga.hidden){saga.hidden=true;showMode()}}});
 
 window.__SAGA_BOOTED=true;
