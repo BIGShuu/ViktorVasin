@@ -258,6 +258,23 @@ body{background:var(--pitch-950);color:var(--ink);overflow:hidden;
 #protoBody{overflow-y:auto;padding:18px 22px;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.75;color:#dfe9e2}
 #protoBody p{margin-bottom:14px;text-indent:1.4em}
 #protoBody p:first-child{text-indent:0;font-weight:700;color:var(--tea-hot)}
+.emote-bubble{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);z-index:70;
+  max-width:220px;padding:8px 12px;border-radius:12px;font-size:12px;font-weight:700;line-height:1.35;text-align:center;
+  background:linear-gradient(160deg,#ffe9c2,#f2b544);color:#241503;border:1px solid #ffe6b0;
+  box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 18px rgba(242,181,68,.35);animation:emPop .28s cubic-bezier(.2,.9,.3,1.4);pointer-events:none}
+.emote-bubble::after{content:"";position:absolute;left:50%;top:100%;translate:-50% 0;border:7px solid transparent;border-top-color:#f2b544}
+.emote-bubble.e{bottom:auto;top:calc(100% + 10px);background:linear-gradient(160deg,#3a2c10,#8a6a1c);color:#ffe9c2;border-color:#b8860b;
+  box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 18px rgba(184,134,11,.4)}
+.emote-bubble.e::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#8a6a1c}
+.emote-bubble.out{opacity:0;transform:translateX(-50%) translateY(-6px);transition:.3s}
+@keyframes emPop{from{opacity:0;transform:translateX(-50%) scale(.6)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+#emotePanel{position:fixed;left:12px;bottom:110px;z-index:99;width:min(260px,80vw);border-radius:14px;
+  background:linear-gradient(170deg,var(--pitch-700),var(--pitch-950));border:1px solid var(--line);
+  box-shadow:0 16px 50px rgba(0,0,0,.8);padding:10px;display:flex;flex-direction:column;gap:6px;animation:up .22s cubic-bezier(.2,.9,.3,1.2)}
+#emotePanel h5{font-size:10px;letter-spacing:.24em;color:var(--ink-faint);text-transform:uppercase;padding:2px 4px 4px}
+.emote-btn{font:inherit;font-size:12px;font-weight:700;text-align:left;color:var(--ink);padding:8px 10px;border-radius:9px;cursor:pointer;
+  background:rgba(15,52,35,.6);border:1px solid var(--line-soft);transition:.15s}
+.emote-btn:hover{border-color:var(--tea);background:rgba(242,181,68,.12);transform:translateX(2px)}
 @media(max-width:900px){
   #app{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"top" "arena" "log"}
   #log{max-height:76px;border-left:none;border-top:1px solid var(--line-soft);flex-direction:column-reverse;padding:6px 8px}
@@ -265,6 +282,7 @@ body{background:var(--pitch-950);color:var(--ink);overflow:hidden;
   .le{font-size:10px;padding:3px 7px}
   #hint{max-width:38vw;font-size:10px}
   .hero .meta{min-width:92px}.gems{max-width:84px}.hero .face{width:38px;height:38px}.deck{width:32px;height:44px;font-size:12px}
+  #emotePanel{bottom:96px}
 }
 @media(max-width:520px){
   .brand span{display:none}.btn,.sel{padding:6px 8px;font-size:11px}#hint{display:none}
@@ -281,6 +299,7 @@ body{background:var(--pitch-950);color:var(--ink);overflow:hidden;
     <div class="roundpill" id="roundPill">РАУНД 1 · ⚡1</div>
     <div class="ctrl">
       <button class="btn info" id="helpBtn" title="Справка">ℹ Справка</button>
+      <button class="btn" id="emoteBtn" title="Реплики саги">💬</button>
       <select class="sel" id="diff" title="Сложность">
         <option value="easy">Новичок</option><option value="normal" selected>Легенда</option><option value="hard">Бог обороны</option>
       </select>
@@ -328,9 +347,9 @@ body{background:var(--pitch-950);color:var(--ink);overflow:hidden;
     <div id="helpHead"><h2>📖 Справка</h2><button class="btn" id="helpCloseX">✕</button></div>
     <div id="helpBody">
       <div class="help-section"><h3>🎯 Цель игры</h3>
-        <p>Снизить здоровье героя противника <b>Кларка</b> до нуля, используя карты футбольных легенд. Ваш герой — <b>Васин</b> с 30 HP.</p></div>
+        <p>Снизить здоровье героя противника до нуля, используя карты футбольных легенд. В главе «Вастания» цель иная: сжечь колоду и руку Васина указами.</p></div>
       <div class="help-section"><h3>⚡ Энергия</h3>
-        <p>Каждый раунд +1 к максимальной энергии (до 10). В начале хода энергия восстанавливается полностью. Цена карты — цифра в синем круге.</p></div>
+        <p>Каждый раунд +1 к максимальной энергии (до 10). В начале хода энергия восстанавливается полностью. Цена карты — цифра в синем круге. В Вастании Лео получает +1 энергии каждый раунд.</p></div>
       <div class="help-section"><h3>📊 Параметры карт</h3>
         <div class="help-grid">
           <div class="help-stat"><div class="icon">⚔</div><div class="label">Удар</div><div class="desc">Урон при атаке</div></div>
@@ -343,20 +362,22 @@ body{background:var(--pitch-950);color:var(--ink);overflow:hidden;
         <p><b>Порядок ударов:</b> у атакующего 👁 выше — бьёт первым; убил первым — ответа нет. Иначе урон одновременный. <b>Месси и Ви</b> бьют первыми всегда.</p>
         <p><b>🛡 СТЕНА (таунт):</b> пока у врага карта с двойной рамкой — бить можно только её. Герой закрыт. <b>Ви игнорирует СТЕНУ.</b></p>
         <p><b>🍀 Хаос Мишани:</b> 25% — полностью избежать входящего урона; 20% при атаке карты — ваншот (убивает независимо от 🛡).</p></div>
+      <div class="help-section"><h3>💬 Эмоуты</h3>
+        <p>Кнопка 💬 открывает реплики саги. Клик — облачко над героем и запись в протоколе. Кларк иногда отвечает. Персонажи выкрикивают реплики и сами: при увороте, ваншоте, заморозке, взрыве.</p></div>
       <div class="help-section"><h3>🃏 Все карты</h3>
         <div class="help-cards">
-          <div class="help-card"><div class="hc-icon">🛡</div><div class="hc-body"><div class="hc-name">Васин №5</div><div class="hc-stats">4⚡ · 4⚔ 12🛡 9 2☕</div><div class="hc-ab">СТЕНА — враги обязаны атаковать первой</div></div></div>
+          <div class="help-card"><div class="hc-icon">🛡</div><div class="hc-body"><div class="hc-name">Васин №5</div><div class="hc-stats">4⚡ · 4⚔ 12🛡 9👁 2☕</div><div class="hc-ab">СТЕНА — враги обязаны атаковать первой</div></div></div>
           <div class="help-card"><div class="hc-icon">🌀</div><div class="hc-body"><div class="hc-name">Ви</div><div class="hc-stats">8⚡ · 7⚔ 6🛡 10👁 1☕</div><div class="hc-ab">ТОЧКА ПЕРЕХОДА — игнорирует СТЕНУ, всегда бьёт первым</div></div></div>
-          <div class="help-card"><div class="hc-icon">🦁</div><div class="hc-body"><div class="hc-name">Рамос</div><div class="hc-stats">4⚡ · 5⚔ 7🛡 6 1☕</div><div class="hc-ab">КАПИТАН — при выходе +1🛡 остальным</div></div></div>
-          <div class="help-card"><div class="hc-icon">⚡</div><div class="hc-body"><div class="hc-name">Месси</div><div class="hc-stats">6⚡ · 7⚔ 5🛡 10👁 1☕</div><div class="hc-ab">ДРИБЛИНГ — атакует сразу, всегда бьёт первым</div></div></div>
+          <div class="help-card"><div class="hc-icon">🦁</div><div class="hc-body"><div class="hc-name">Рамос</div><div class="hc-stats">4⚡ · 5⚔ 7🛡 6👁 1☕</div><div class="hc-ab">КАПИТАН — при выходе +1🛡 остальным</div></div></div>
+          <div class="help-card"><div class="hc-icon">⚡</div><div class="hc-body"><div class="hc-name">Месси</div><div class="hc-stats">6⚡ · 7⚔ 5 10👁 1☕</div><div class="hc-ab">ДРИБЛИНГ — атакует сразу, всегда бьёт первым</div></div></div>
           <div class="help-card"><div class="hc-icon">🔥</div><div class="hc-body"><div class="hc-name">Роналду</div><div class="hc-stats">6⚡ · 8⚔ 6🛡 7👁 1☕</div><div class="hc-ab">УДАР — +3⚔ при атаке героя</div></div></div>
-          <div class="help-card"><div class="hc-icon">👁</div><div class="hc-body"><div class="hc-name">Лео</div><div class="hc-stats">5⚡ · 6⚔ 8🛡 8👁 1☕</div><div class="hc-ab">ДИКТАТ — замораживает случайную карту врага</div></div></div>
+          <div class="help-card"><div class="hc-icon">👁</div><div class="hc-body"><div class="hc-name">Лео</div><div class="hc-stats">5⚡ · 6⚔ 8🛡 8 1☕</div><div class="hc-ab">ДИКТАТ — замораживает случайную карту врага</div></div></div>
           <div class="help-card"><div class="hc-icon">🥊</div><div class="hc-body"><div class="hc-name">Дёрден</div><div class="hc-stats">3⚡ · 6⚔ 4🛡 5👁 0☕</div><div class="hc-ab">ХАОС — при гибели 7 урона случайному врагу</div></div></div>
-          <div class="help-card"><div class="hc-icon">⏳</div><div class="hc-body"><div class="hc-name">Кларк</div><div class="hc-stats">2⚡ · 2⚔ 3🛡 7 1☕</div><div class="hc-ab">МАШИНА — при выходе берёт карту</div></div></div>
+          <div class="help-card"><div class="hc-icon">⏳</div><div class="hc-body"><div class="hc-name">Кларк</div><div class="hc-stats">2⚡ · 2⚔ 3🛡 7👁 1☕</div><div class="hc-ab">МАШИНА — при выходе берёт карту</div></div></div>
           <div class="help-card"><div class="hc-icon">🥫</div><div class="hc-body"><div class="hc-name">Мишаня</div><div class="hc-stats">1⚡ · 1⚔ 2🛡 3👁 1☕</div><div class="hc-ab">ХАОС: 25% уворот от урона; 20% ваншот карты</div></div></div>
           <div class="help-card"><div class="hc-icon">🦯</div><div class="hc-body"><div class="hc-name">Ямаль</div><div class="hc-stats">2⚡ · 2⚔ 1🛡 6👁 0☕</div><div class="hc-ab">ТРОСТЬ — атакует сразу; гибнет → морозит случайного врага</div></div></div>
-          <div class="help-card"><div class="hc-icon">🧢</div><div class="hc-body"><div class="hc-name">Данияр</div><div class="hc-stats">1⚡ · 2⚔ 4🛡 6👁 0☕</div><div class="hc-ab">ВНУК — +2⚔ пока свой Васин на поле</div></div></div>
-          <div class="help-card"><div class="hc-icon">🍵</div><div class="hc-body"><div class="hc-name">Тиша</div><div class="hc-stats">2⚡ · 1⚔ 6 3👁 2☕</div><div class="hc-ab">СТЕНА (младшая) — таунт</div></div></div>
+          <div class="help-card"><div class="hc-icon">🧢</div><div class="hc-body"><div class="hc-name">Данияр</div><div class="hc-stats">1⚡ · 2⚔ 4🛡 6 0☕</div><div class="hc-ab">ВНУК — +2⚔ пока свой Васин на поле</div></div></div>
+          <div class="help-card"><div class="hc-icon">🍵</div><div class="hc-body"><div class="hc-name">Тиша</div><div class="hc-stats">2⚡ · 1⚔ 6🛡 3👁 2☕</div><div class="hc-ab">СТЕНА (младшая) — таунт</div></div></div>
           <div class="help-card"><div class="hc-icon">🏃</div><div class="hc-body"><div class="hc-name">Тимур</div><div class="hc-stats">1⚡ · 2⚔ 1🛡 5👁 0☕</div><div class="hc-ab">ТРЯПИЧНЫЙ МЯЧ — атакует сразу</div></div></div>
           <div class="help-card"><div class="hc-icon">🎭</div><div class="hc-body"><div class="hc-name">Денис</div><div class="hc-stats">2⚡ · 3⚔ 3🛡 6👁 1☕</div><div class="hc-ab">САМОЗВАНЕЦ — СТЕНА, пока нет своего Васина</div></div></div>
           <div class="help-card"><div class="hc-icon">🌸</div><div class="hc-body"><div class="hc-name">Ася</div><div class="hc-stats">1⚡ · 1⚔ 3🛡 4👁 1☕</div><div class="hc-ab">БУМАЖНЫЕ ЦВЕТЫ — при выходе герою +2 HP</div></div></div>
@@ -739,7 +760,7 @@ addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();Sound.unl
  if(e.key==="m"||e.key==="M"||e.key==="ь")$("snd").click()});
 addEventListener("contextmenu",e=>{const c=e.target.closest(".card:not(.back)");if(c){e.preventDefault();openSheet(c.dataset.id)}});
 
-/* ===== РАСТРОВЫЙ АРТ: авто-подхват из assets/ ===== */
+/* ===== РАСТРОВЫЙ АРТ ===== */
 (function(){
  const svgPortrait=portrait;
  const st=document.createElement("style");
@@ -759,7 +780,7 @@ addEventListener("contextmenu",e=>{const c=e.target.closest(".card:not(.back)");
  },true);
 })();
 
-/* ===== САГА + СЕЙВ + ПРОТОКОЛ (встроено, один файл) ===== */
+/* ===== САГА + СЕЙВ + ПРОТОКОЛ + ЭМОУТЫ ===== */
 (function(){
 try{
 const KEY="matchLegendSave_v3",PROG="matchLegendSaga_v1";
@@ -767,15 +788,27 @@ let logBuf=[],deaths={},lastPick={},bootPending=true,protoText="";
 let SAGA_ACTIVE=null,fSide="p",fDeck="p";
 DEF.vasin88={id:"vasin88",name:"Васин-88",cost:3,atk:3,hp:9,read:9,tea:1,taunt:true,role:"Пацан с коробки",ab:"СТЕНА — пацан уже стоит там, куда будут бить.",fl:"«Я не бегу. Я стою.»"};
 ART.vasin88={c1:"#3a2c10",c2:"#8fbc5a",skin:"#e6bb95",hair:"short",hc:"#3a2415",jersey:"#5c7a3a",motif:"motion",num:"88",acc:"#e9c46a"};
-const CH={kazan88:{title:"Казань-88",sub:"Глава первая. Коробка за гаражами",rounds:9,pHp:20,eHp:30,
-pName:"☕ ВАСИН, 14",eName:"🎩 СТАРШАКИ. ЭПОХА",pFace:"vasin88",eFace:"clarkHero",
-pDeck:{vasin88:3,timur:3,tisha:3,asya:3,denis:3,daniyar:2,mishanya:2},
-eDeck:{ramos:2,ronaldo:2,messi:2,leo:2,durden:2,clark:2,mishanya:2},
-beats:{1:"Казань, восемьдесят восьмой. Коробка за гаражами пахнет мокрым бетоном и сентябрём. Старшаки пришли с другого района — они больше, быстрее, и мяч у них свой. Тебе четырнадцать. У тебя есть позиция и упрямство. Дотяни до финального свистка.",
-4:"К четвёртой минуте понятно: они сильнее. Но ты замечаешь — каждый их удар повторяется. Каждый финт имеет начало. Ты начинаешь читать. Дракон ещё спит в трещине; ты уже не спишь.",
-7:"Счёт не важен. Важно не уйти. Где-то между седьмой и восьмой минутой твоё сердце остановится на полторы минуты. Но это потом. Сейчас — играй."},
-win:"Финальный свисток. Матч доигран так, как должен был, — ты на ногах. Сердце остановилось на полторы минуты и запустилось снова: с трещиной, с Драконом, со всем, что будет потом. Казань-88 сыграна. История не разветвилась.",
-lose:"Матч оборвался раньше свистка. Ты ушёл с коробки до времени — и история разветвилась: нет трещины, нет Дракона, нет чая, нет стены. Кларк закрыл гроссбух. Переиграй главу: этот матч обязан быть доигран."}};
+const CH={
+ kazan88:{title:"Казань-88",sub:"Глава первая. Коробка за гаражами",rounds:9,pHp:20,eHp:30,
+  pName:"☕ ВАСИН, 14",eName:"🎩 СТАРШАКИ. ЭПОХА",pFace:"vasin88",eFace:"clarkHero",
+  pDeck:{vasin88:3,timur:3,tisha:3,asya:3,denis:3,daniyar:2,mishanya:2},
+  eDeck:{ramos:2,ronaldo:2,messi:2,leo:2,durden:2,clark:2,mishanya:2},
+  beats:{1:"Казань, восемьдесят восьмой. Коробка за гаражами пахнет мокрым бетоном и сентябрём. Старшаки пришли с другого района — они больше, быстрее, и мяч у них свой. Тебе четырнадцать. У тебя есть позиция и упрямство. Дотяни до финального свистка.",
+   4:"К четвёртой минуте понятно: они сильнее. Но ты замечаешь — каждый их удар повторяется. Каждый финт имеет начало. Ты начинаешь читать. Дракон ещё спит в трещине; ты уже не спишь.",
+   7:"Счёт не важен. Важно не уйти. Где-то между седьмой и восьмой минутой твоё сердце остановится на полторы минуты. Но это потом. Сейчас — играй."},
+  win:"Финальный свисток. Матч доигран так, как должен был, — ты на ногах. Сердце остановилось на полторы минуты и запустилось снова: с трещиной, с Драконом, со всем, что будет потом. Казань-88 сыграна. История не разветвилась.",
+  lose:"Матч оборвался раньше свистка. Ты ушёл с коробки до времени — и история разветвилась: нет трещины, нет Дракона, нет чая, нет стены. Кларк закрыл гроссбух. Переиграй главу: этот матч обязан быть доигран."},
+ vastania:{title:"Вастания",sub:"Глава вторая. Футбол запрещён",rounds:99,pHp:25,eHp:40,
+  pName:"👁 ЛЕО. ДИКТАТ",eName:"☕ ВАСИН. СТЕНА",pFace:"leo",eFace:"vasinHero",
+  pDeck:{leo:3,clark:3,durden:2,denis:2,tisha:2,mishanya:2,ramos:2},
+  eDeck:{vasin:3,tisha:3,daniyar:3,timur:3,asya:2,mishanya:2,denis:2},
+  mill:true,energyBonus:true,noHeroAttack:true,
+  beats:{1:"Вастания. Государство, где футбол запрещён указом. Ты — Лео, и ты решаешь один. Через границу стоит Васин и его стена. Бить героя нельзя: указ запрещает саму игру. Но можно сжечь матч постранично — каждый твой указ вычёркивает две карты из его колоды. Когда не останется ни колоды, ни руки — матч отменён, и порядок победил.",
+   4:"Стена ещё стоит, но протокол редеет. Васин подводит резервы, ты вычёркиваешь их. Порядок — это не когда все слушаются. Порядок — это когда некому не слушаться.",
+   7:"Последние страницы. Где-то за границей ещё горит самовар, а здесь — только шелест вычеркнутых строк. Ты почти уверен, что это победа. Почти."},
+  win:"Колода пуста. Рука пуста. Матч отменён указом: некому играть. Вастания молчит, стройна и победивша. И в этой тишине ты впервые слышишь, как одинок тот, кто решает один.",
+  lose:"Стена прорвала указ. Карты Васина дошли до тебя раньше, чем догорел протокол. Порядок пал — не от врага, а от того, что игра оказалась сильнее запрета. Переиграй главу."}
+};
 function markDone(id){try{const p=JSON.parse(localStorage.getItem(PROG)||"{}");p[id]=true;localStorage.setItem(PROG,JSON.stringify(p))}catch(e){}}
 function isDone(id){try{return !!JSON.parse(localStorage.getItem(PROG)||"{}")[id]}catch(e){return false}}
 const FEMID={asya:1};
@@ -826,10 +859,30 @@ r=>"Машина перестала считать. Стена — стояла.
 const P_LOSE=[r=>"Стена Васина пала на раунде "+r+". Но защитник не уходит, пока матч идёт.",
 r=>"Кларк закрыл гроссбух на раунде "+r+". Протокол фиксирует: реванш."];
 const P_APH=["Игра важнее победы.","Стена держит.","Половина на половину.","Чай заварен — значит, живы.","Защитник не уходит, пока матч идёт.","Трещина держит."];
+const EMOTES_P=["Игра важнее победы.","Стена держит.","Половина на половину.","Чай заварен — значит, живы.","Мяч не любит, когда опаздывают.","Там, где я стою, ворота тихие."];
+const EMOTES_E=["Я коллекционирую якоря.","Зафиксировано.","Эпоха закрыта.","Гроссбух не спорит.","Твой ход уже прочитан."];
+let emoteCd=0,lastBubble=0;
+function bubble(side,txt){
+ const now=Date.now();if(now-lastBubble<700)return;lastBubble=now;
+ const hero=$(side==="p"?"heroP":"heroE");if(!hero)return;
+ const b=document.createElement("div");b.className="emote-bubble "+(side==="p"?"p":"e");b.textContent=txt;
+ hero.appendChild(b);Sound.select();
+ setTimeout(()=>{b.classList.add("out");setTimeout(()=>b.remove(),320)},2200);
+}
+function emote(txt,side){side=side||"p";bubble(side,txt);log((side==="p"?"☕ ":"🎩 ")+"«"+txt+"»",side);}
+function playerEmote(txt){const now=Date.now();if(now-emoteCd<1200)return;emoteCd=now;emote(txt,"p");
+ if(Math.random()<0.55)setTimeout(()=>emote(pick(EMOTES_E,"e"),"e"),900);}
 const _log=log;let rebuilding=false;
 log=function(h,c){
 if(!rebuilding){logBuf.push({h:h,c:c||""});if(logBuf.length>80)logBuf.shift();
-const s=classify(h);if(s)ev(s.t,s.i);}
+ const s=classify(h);if(s)ev(s.t,s.i);
+ const tt=strip(h);
+ if(/уклонился/.test(tt))bubble(c||"p","Половина на половину.");
+ else if(/Дёрден: 7/.test(tt))bubble(c||"p","Первое правило: не заводить.");
+ else if(/ВАНШОТ/.test(tt))bubble(c||"p","Банка не отчитывается о боезапасе.");
+ else if(/замораживает/.test(tt))bubble(c||"p","Время — тоже защитник.");
+ else if(/Трость Ямаля/.test(tt))bubble(c||"p","Даже у хаоса есть манеры.");
+}
 _log(h,c);
 };
 function classify(h){
@@ -862,7 +915,11 @@ ev(pick(P_ATK,"atk")(info.a,info.d,info.x),info.x>=6?1:0);
 };
 function save(){if(!S||S.busy||S.over||S.active!=="p")return;
 try{localStorage.setItem(KEY,JSON.stringify({v:3,uid:UID,S:S,log:logBuf,ch:SAGA_ACTIVE}))}catch(e){}}
-const _render=render;render=function(){_render();save();patchHeroes();};
+const _render=render;render=function(){_render();save();patchHeroes();
+const c=SAGA_ACTIVE&&CH[SAGA_ACTIVE];
+if(c&&c.mill&&S&&!S.over&&S.e.deck.length===0&&S.e.hand.length===0){
+ log("🏁 Матч отменён указом. Некому играть.","big");finish(true);}
+};
 const _finish=finish;
 finish=function(wd){
 protoText=buildProtocol(wd);
@@ -876,6 +933,7 @@ $("overSub").textContent=wd?c.win:c.lose;
 $("chaptersBtn").hidden=false;
 }else $("chaptersBtn").hidden=true;
 setTimeout(()=>{const b=$("protoBtn");if(b)b.hidden=false},750);
+setTimeout(()=>{bubble(wd?"p":"e",wd?"Игра важнее победы.":"Гроссбух закрыт.")},400);
 };
 const _side=side;
 side=function(){const s=_side();
@@ -890,20 +948,41 @@ fDeck=(fDeck==="p")?"e":"p";
 const arr=[];for(const id in map)for(let i=0;i<map[id];i++)arr.push(mk(id));
 return shuffle(arr);
 };
+const _heroOpen=heroOpen;
+heroOpen=function(k,atk){const c=SAGA_ACTIVE&&CH[SAGA_ACTIVE];
+if(c&&c.noHeroAttack&&k==="p")return false;
+return _heroOpen(k,atk);};
+const _attackHero=attackHero;
+attackHero=async function(u){const c=SAGA_ACTIVE&&CH[SAGA_ACTIVE];
+if(c&&c.noHeroAttack&&S&&S.active==="p"){
+ log("🚫 Футбол запрещён в Вастании. Указ не позволяет бить героя.","big");
+ bubble("p","Футбол запрещён.");return;}
+return _attackHero(u);};
+const _endTurn=endTurn;
+endTurn=async function(){const c=SAGA_ACTIVE&&CH[SAGA_ACTIVE];
+if(c&&c.mill&&S&&S.active==="p"&&!S.busy&&!S.over){
+ for(let i=0;i<2&&S.e.deck.length;i++){const burned=S.e.deck.pop();
+  log("📜 Указ: «"+burned.name+"» вычеркнут из протокола.","big");}
+ render();}
+return _endTurn();};
 const _startTurn=startTurn;
 startTurn=async function(k){
-if(SAGA_ACTIVE&&S&&!S.over){const c=CH[SAGA_ACTIVE];
-if(k==="p"&&S.round>=c.rounds){log("🏁 Финальный свисток. Матч доигран.","big");finish(true);return}
-if(k==="p"&&c.beats[S.round]){await storyBeat(c.beats[S.round]);}
+const c=SAGA_ACTIVE&&CH[SAGA_ACTIVE];
+if(c&&S&&!S.over){
+ if(k==="p"&&S.round>=c.rounds){log("🏁 Финальный свисток. Матч доигран.","big");finish(true);return}
+ if(k==="p"&&c.beats[S.round]){await storyBeat(c.beats[S.round]);}
 }
-return _startTurn(k);
+const r=await _startTurn(k);
+if(c&&c.energyBonus&&k==="p"&&S&&!S.over){
+ S.p.maxEnergy=Math.min(10,S.p.maxEnergy+1);S.p.energy=Math.min(10,S.p.energy+1);render();}
+return r;
 };
 function patchHeroes(){
 if(!S)return;
 const pn=document.querySelector("#heroP .nm"),en=document.querySelector("#heroE .nm"),fp=$("faceP"),fe=$("faceE");
 if(SAGA_ACTIVE){const c=CH[SAGA_ACTIVE];
-if(pn)pn.innerHTML=c.pName+' <small>коробка</small>';
-if(en)en.innerHTML=c.eName+' <small>88</small>';
+if(pn)pn.innerHTML=c.pName+' <small>'+(c.mill?'диктат':'коробка')+'</small>';
+if(en)en.innerHTML=c.eName+' <small>'+(c.mill?'стена':'88')+'</small>';
 if(fp&&!fp.dataset.ch){fp.innerHTML=portrait(c.pFace);fp.dataset.ch="1"}
 if(fe&&!fe.dataset.ch){fe.innerHTML=portrait(c.eFace);fe.dataset.ch="1"}
 }else{
@@ -943,7 +1022,7 @@ function showMode(){const m=$("mode"),c=$("modeContinue");if(!m||!c)return _newG
 c.hidden=!localStorage.getItem(KEY);m.hidden=false}
 function openSaga(){
 const list=[["kazan88",CH.kazan88.title,CH.kazan88.sub,true],
-["vastania","Вастания","Глава вторая. Футбол запрещён",false],
+["vastania",CH.vastania.title,CH.vastania.sub,true],
 ["luzhniki","Лужники. Снег","Глава третья. Матч, который видели все",false],
 ["corridor","Больничный коридор","Глава четвёртая. Собачка",false]];
 let html="";
@@ -1032,6 +1111,14 @@ st2.textContent="#proto{position:fixed;inset:0;z-index:97;display:flex;align-ite
 "#protoBody p{margin-bottom:14px;text-indent:1.4em}"+
 "#protoBody p:first-child{text-indent:0;font-weight:700;color:var(--tea-hot)}";
 document.head.appendChild(st2);
+const ep=document.createElement("div");ep.id="emotePanel";ep.hidden=true;
+ep.appendChild(el("h5","","Реплики саги"));
+EMOTES_P.forEach(t=>{const b=document.createElement("button");b.className="emote-btn";b.textContent=t;
+ b.onclick=()=>{ep.hidden=true;playerEmote(t)};ep.appendChild(b);});
+document.body.appendChild(ep);
+const eb=$("emoteBtn");
+if(eb)eb.onclick=()=>{Sound.unlock();ep.hidden=!ep.hidden;};
+document.addEventListener("click",e=>{if(!ep.hidden&&!ep.contains(e.target)&&e.target!==eb)ep.hidden=true;});
 function q(id){return document.getElementById(id)}
 function on(id,fn){const e=q(id);if(e)e.onclick=fn;return e}
 on("modeContinue",function(){mode.hidden=true;resumeGame()});
@@ -1048,7 +1135,7 @@ const c=q("protoCopy");
 if(c){c.textContent="✅ Скопировано";setTimeout(function(){c.textContent="📋 Скопировать"},1200)}
 });
 modal.addEventListener("click",function(e){if(e.target===modal)modal.hidden=true});
-addEventListener("keydown",function(e){if(e.key==="Escape"){if(!modal.hidden)modal.hidden=true;else if(!saga.hidden){saga.hidden=true;showMode()}}});
+addEventListener("keydown",function(e){if(e.key==="Escape"){if(!ep.hidden)ep.hidden=true;else if(!modal.hidden)modal.hidden=true;else if(!saga.hidden){saga.hidden=true;showMode()}}});
 }catch(e){console.error("Сага отключена:",e);}
 })();
 
