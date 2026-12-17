@@ -307,7 +307,7 @@ body{background:var(--pitch-950);color:var(--ink);overflow:hidden;
         <option value="easy">Новичок</option><option value="normal" selected>Легенда</option><option value="hard">Бог обороны</option>
       </select>
       <button class="btn" id="spd" title="Скорость анимаций">×1</button>
-      <input type="range" id="volume" min="0" max="100" value="90" title="Громкость" style="width:80px;cursor:pointer">
+      <input type="range" id="volume" min="0" max="200" value="180" title="Громкость" style="width:80px;cursor:pointer">
       <button class="btn warn" id="rst" title="Начать заново">↻ Заново</button>
     </div>
   </header>
@@ -511,10 +511,10 @@ const DEFS=[
 const DEF=Object.fromEntries(DEFS.map(d=>[d.id,d]));
 
 const Sound=(()=>{let ctx=null,master=null,on=true; let vol=0.9;
- function init(){if(ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();master=ctx.createGain();master.gain.value=on?.9:0;master.connect(ctx.destination)}
+ function init(){if(ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();master=ctx.createGain();master.gain.value=on?2.5:0;master.connect(ctx.destination)}
  function tone(f,dur,type="sine",vol=.2,slide=0,delay=0){if(!ctx||!on)return;const t=ctx.currentTime+delay;const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
  function noise(dur,vol,freq,q){if(!ctx||!on)return;const t=ctx.currentTime;const n=Math.floor(ctx.sampleRate*dur),b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=ctx.createBufferSource();s.buffer=b;const bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=freq;bp.Q.value=q||1;const g=ctx.createGain();g.gain.value=vol;s.connect(bp);bp.connect(g);g.connect(master);s.start(t)}
- return{unlock(){init();if(ctx&&ctx.state==="suspended")ctx.resume()},set(v){if(typeof v==='number'){on=v>0;vol=v/100}else{on=v;vol=v?.9:0}if(master)master.gain.setTargetAtTime(vol,ctx.currentTime,.05)},get enabled(){return on},
+ return{unlock(){init();if(ctx&&ctx.state==="suspended")ctx.resume()},set(v){if(typeof v==='number'){on=v>0;vol=v*2.5}else{on=v;vol=v?2.5:0}if(master)master.gain.setTargetAtTime(vol,ctx.currentTime,.05)},get enabled(){return on},
   play(){tone(180,.16,"triangle",.22,120);noise(.12,.14,900,1.2)},hover(){tone(880,.05,"sine",.05)},select(){tone(660,.09,"square",.09)},
   attack(){noise(.18,.2,1500,.8);tone(320,.14,"sawtooth",.1,-180)},hit(){noise(.22,.3,320,.6);tone(90,.22,"square",.22,-40)},
   hero(){noise(.35,.34,200,.5);tone(60,.4,"sine",.3,-20)},death(){tone(220,.4,"sawtooth",.16,-160);noise(.3,.16,600,.7)},
@@ -755,12 +755,12 @@ $("rst").onclick=()=>{Sound.unlock();newGame()};
 $("again").onclick=()=>{newGame()};
 $("closeOver").onclick=()=>{$("over").hidden=true};
 $("spd").onclick=()=>{S.speed=S.speed===1?2:1;$("spd").textContent="×"+S.speed;$("spd").classList.toggle("on",S.speed===2)};
-$("volume").oninput=function(){Sound.unlock();const v=+this.value;Sound.set(v);S.sndOn=v>0;this.title="Громкость: "+v+"%"};
+$("volume").oninput=function(){Sound.unlock();const v=+this.value;Sound.set(v/100);S.sndOn=v>0;this.title="Громкость: "+v+"%"};
 $("diff").onchange=()=>{S.difficulty=$("diff").value;log("Сложность: "+$("diff").selectedOptions[0].text,"big")};
 addEventListener("keydown",e=>{if(e.code==="Space"){e.preventDefault();Sound.unlock();endTurn()}
  if(e.key==="Escape"){if(!$("sheet").hidden)$("sheet").hidden=true;else if(!$("help").hidden)$("help").hidden=true;else if(!$("over").hidden)$("over").hidden=true;else if(S&&S.sel!=null){S.sel=null;render()}}
  if(e.key==="r"||e.key==="R"||e.key==="к"||e.key==="К"){Sound.unlock();newGame()}
-if(e.key==="m"||e.key==="M"||e.key==="ь"){const vb=$("volume");vb.value=vb.value>0?0:90;vb.oninput()}});
+if(e.key==="m"||e.key==="M"||e.key==="ь"){const vb=$("volume");vb.value=vb.value>0?0:180;vb.oninput()}});
 addEventListener("contextmenu",e=>{const c=e.target.closest(".card:not(.back)");if(c){e.preventDefault();openSheet(c.dataset.id)}});
 
 /* ===== РАСТРОВЫЙ АРТ ===== */
@@ -1047,7 +1047,7 @@ S.proto=S.proto||[];S.agg=S.agg||{};
 rebuilding=true;const L=$("log");L.querySelectorAll(".le").forEach(n=>n.remove());
 logBuf.forEach(e=>_log(e.h,e.c));rebuilding=false;
 $("spd").textContent="×"+(S.speed||1);
-const v=S.sndOn!==false?90:0;Sound.set(v);
+const v=S.sndOn!==false?180:0;Sound.set(v/100);
 const vb=$("volume");vb.value=v;vb.title="Громкость: "+v+"%";
 $("diff").value=S.difficulty||"normal";
 render();_log("☕ Матч продолжен из протокола. Игра идёт.","big");banner("МАТЧ ПРОДОЛЖЕН","#f2b544");
